@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>World War Prime</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0A1628;--surface:#1A2942;--surface-2:#152238;--border:#2A3A5C;--text:#E8EEF5;--muted:#8A9BB0;--gold:#D4AF37;--gold-2:#B8860B;--red:#DC2626;--green:#10B981}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;font-family:'Vazirmatn',Tahoma,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;direction:rtl;overscroll-behavior:none}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+#app{max-width:560px;margin:0 auto;height:100vh;height:100dvh;background:var(--bg);display:flex;flex-direction:column;position:relative;overflow:hidden}
+.hdr{padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top));display:flex;align-items:center;gap:10px;background:linear-gradient(180deg,#0A1628,rgba(10,22,40,.85));backdrop-filter:blur(10px);border-bottom:1px solid var(--border);z-index:100;flex-shrink:0}
+.hdr .ci{flex:1;min-width:0}
+.hdr .cn{font-size:15px;font-weight:800;display:flex;align-items:center;gap:6px}
+.hdr .sub{font-size:11px;color:var(--muted);margin-top:1px}
+.hdr .day{background:rgba(212,175,55,.15);color:var(--gold);padding:5px 12px;border-radius:10px;font-size:11px;font-weight:700;white-space:nowrap}
+.res-row{padding:6px 14px;display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;background:#0F1E3D;border-bottom:1px solid var(--border);flex-shrink:0;z-index:100}
+.res-row::-webkit-scrollbar{display:none}
+.res-item{background:var(--surface);border:1px solid var(--border);border-radius:7px;padding:4px 9px;font-size:11px;white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:4px}
+.res-item b{color:var(--gold)}
+.globe-wrap{flex:1;position:relative;min-height:0;overflow:hidden}
+#globe{width:100%;height:100%}
+.globe-loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--gold);font-size:14px;background:var(--bg);z-index:10;text-align:center;padding:20px}
+.spin{width:44px;height:44px;border:3px solid var(--border);border-top-color:var(--gold);border-radius:50%;animation:sp 1s linear infinite;margin-bottom:12px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.ip-wrap{position:absolute;bottom:0;left:0;right:0;z-index:60;display:none}
+.ip-wrap.on{display:block}
+.info-panel{background:linear-gradient(180deg,rgba(10,22,40,.95),var(--surface));padding:14px;border-top:2px solid var(--gold);animation:su .25s ease;max-height:50vh;overflow-y:auto}
+@keyframes su{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+.ip-title{font-size:15px;font-weight:800;color:var(--gold);margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.ip-title .close{margin-right:auto;width:28px;height:28px;border-radius:50%;background:var(--surface-2);border:1px solid var(--border);color:var(--muted);font-size:13px}
+.ip-row{display:flex;justify-content:space-between;padding:4px 0;font-size:12px;border-bottom:1px solid rgba(255,255,255,.05)}
+.ip-row:last-of-type{border-bottom:none}
+.ip-row .l{color:var(--muted)}
+.ip-row .v{font-weight:700}
+.ip-row .v.g{color:var(--gold);font-size:14px}
+.ip-actions{margin-top:10px}
+.btn{background:linear-gradient(135deg,var(--gold),var(--gold-2));color:#0A1628;padding:10px 16px;border-radius:8px;font-weight:700;font-size:13px;transition:transform .1s;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:active{transform:scale(.96)}
+.btn-danger{background:linear-gradient(135deg,var(--red),#991B1B);color:#fff}
+.btn-secondary{background:var(--surface-2);color:var(--text);border:1px solid var(--border)}
+.btn-sm{padding:6px 12px;font-size:12px}
+.btn-full{width:100%}
+.bnav{background:var(--surface);border-top:1px solid var(--border);padding:6px 2px max(6px,env(safe-area-inset-bottom));display:flex;justify-content:space-around;flex-shrink:0;z-index:100}
+.nb{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;color:var(--muted);font-size:9px;font-weight:600;transition:color .2s}
+.nb.active{color:var(--gold)}
+.nb .ic{font-size:20px}
+.panel{flex:1;overflow-y:auto;padding:14px;padding-bottom:80px}
+.panel::-webkit-scrollbar{width:4px}
+.panel::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+.card{background:linear-gradient(135deg,var(--surface),var(--surface-2));border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:10px}
+.card h3{font-size:13px;font-weight:800;color:var(--gold);margin-bottom:10px}
+.unit-row{display:flex;align-items:center;gap:10px;padding:9px;background:var(--surface-2);border-radius:8px;margin-bottom:6px;border:1px solid var(--border)}
+.unit-row .ic{font-size:24px}
+.unit-row .info{flex:1;min-width:0}
+.unit-row .name{font-weight:700;font-size:13px}
+.unit-row .cost{color:var(--muted);font-size:11px;margin-top:2px}
+.stat-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px}
+.stat-row:last-child{border-bottom:none}
+.news-item{padding:10px;border-bottom:1px solid var(--border);font-size:13px;line-height:1.6}
+.news-item:last-child{border-bottom:none}
+.news-item .d{color:var(--gold);font-weight:700;font-size:11px;margin-bottom:3px}
+.news-item.war .d{color:var(--red)}
+.toast{position:fixed;bottom:110px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--surface);color:var(--text);padding:12px 20px;border-radius:24px;font-size:13px;font-weight:600;z-index:2000;opacity:0;pointer-events:none;transition:all .3s;border:1px solid var(--gold);max-width:90%;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.sel-screen{position:fixed;inset:0;background:linear-gradient(180deg,var(--bg),#0F1E3D);display:flex;flex-direction:column;z-index:500;overflow:hidden}
+.sel-hdr{padding:24px 20px 12px;text-align:center}
+.sel-hdr h1{font-size:24px;font-weight:900;color:var(--gold);letter-spacing:1px;margin-bottom:6px}
+.sel-hdr p{font-size:13px;color:var(--muted)}
+.sel-search{padding:0 16px 12px}
+.sel-search input{width:100%;padding:11px 14px;background:var(--surface);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:inherit;font-size:13px;outline:none}
+.sel-search input:focus{border-color:var(--gold)}
+.sel-list{flex:1;overflow-y:auto;padding:0 16px 16px;display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start}
+.sel-item{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px;display:flex;align-items:center;gap:8px;cursor:pointer;transition:transform .1s}
+.sel-item:active{transform:scale(.96);border-color:var(--gold)}
+.sel-item .f{font-size:22px;flex-shrink:0}
+.sel-item .i{flex:1;min-width:0}
+.sel-item .n{font-weight:700;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sel-item .m{font-size:10px;color:var(--muted);margin-top:1px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="toast" id="toast"></div>
+<script src="https://unpkg.com/globe.gl"></script>
+<script>
+'use strict';
+
+// ============ TELEGRAM ============
+const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+if (tg) {
+  try { tg.ready(); tg.expand(); } catch(e) {}
+  if (tg.themeParams && tg.themeParams.bg_color) {
+    document.documentElement.style.setProperty('--bg', tg.themeParams.bg_color || '#0A1628');
+  }
+}
+
+// ============ CONFIG ============
+const GEO_URL = 'https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@master/geojson/ne_110m_admin_0_countries.geojson';
+const EARTH_IMG = 'https://unpkg.com/three-globe/example/img/earth-night.jpg';
+const SKY_IMG = 'https://unpkg.com/three-globe/example/img/night-sky.png';
+const TICK_MS = 24 * 60 * 60 * 1000; // 24 ساعت واقعی = 1 روز بازی
+const NEIGHBOR_KM = 3000;
+const SK = 'ww_prime_v3';
+
+let state = null, world = null, geoData = null;
+
+// ============ HELPERS ============
+const fmt = n => { n = Math.floor(n); if (n >= 1e6) return (n/1e6).toFixed(1) + 'M'; if (n >= 1e3) return (n/1e3).toFixed(1) + 'K'; return String(n); };
+const armyPow = c => c.army.inf + c.army.tanks * 5 + c.army.jets * 10;
+const flagFromIso2 = i => { if (!i || i.length !== 2) return '🏳️'; return i.toUpperCase().replace(/./g, ch => String.fromCodePoint(127397 + ch.charCodeAt(0))); };
+const haversine = (a, b, c, d) => { const R = 6371, dl = (c-a)*Math.PI/180, dg = (d-b)*Math.PI/180; const x = Math.sin(dl/2)**2 + Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(dg/2)**2; return R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1-x)); };
+const centroidOf = g => { let sl = 0, st = 0, n = 0; const pp = p => p.forEach(r => r.forEach(pt => { sl += pt[0]; st += pt[1]; n++; })); if (g.type === 'Polygon') pp(g.coordinates); else if (g.type === 'MultiPolygon') g.coordinates.forEach(pp); return n > 0 ? [sl/n, st/n] : [0, 0]; };
+
+let faNames = null;
+try { faNames = new Intl.DisplayNames(['fa'], {type: 'region'}); } catch(e) {}
+const getFaName = (iso2, fallback) => {
+  if (faNames && iso2 && iso2.length === 2) {
+    try { const n = faNames.of(iso2); if (n) return n; } catch(e) {}
+  }
+  return fallback || iso2 || '?';
+};
+
+const toast = m => { const e = document.getElementById('toast'); e.textContent = m; e.classList.add('show'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('show'), 2500); };
+
+// ============ STORAGE (Telegram CloudStorage if available, else localStorage) ============
+const cloud = tg && tg.CloudStorage ? tg.CloudStorage : null;
+
+const save = () => {
+  const data = JSON.stringify(state);
+  try { localStorage.setItem(SK, data); } catch(e) {}
+  if (cloud) {
+    try { cloud.setItem(SK, data, () => {}); } catch(e) {}
+  }
+};
+
+const load = async () => {
+  if (cloud) {
+    try {
+      const r = await new Promise(res => { cloud.getItem(SK, (err, val) => res(err ? null : val)); });
+      if (r) { const p = JSON.parse(r); if (p && p.countries) return p; }
+    } catch(e) {}
+  }
+  try { const r = localStorage.getItem(SK); if (!r) return null; const p = JSON.parse(r); return p && p.countries ? p : null; } catch(e) { return null; }
+};
+
+// ============ INIT GAME ============
+const initGame = pIso => {
+  const cs = {};
+  geoData.features.forEach(f => {
+    const p = f.properties;
+    const iso = p.ISO_A3 || p.iso_a3 || p.ISO_A3_EH;
+    if (!iso || iso === '-99' || cs[iso]) return;
+    const [lng, lat] = centroidOf(f.geometry);
+    const iso2 = p.ISO_A2 || p.iso_a2 || '';
+    cs[iso] = {
+      iso,
+      iso2,
+      nameFa: getFaName(iso2, p.NAME || p.name || iso),
+      nameEn: p.NAME || p.name || iso,
+      flag: flagFromIso2(iso2),
+      lat, lng,
+      owner: iso === pIso ? 'player' : 'ai',
+      army: {inf: 200 + Math.floor(Math.random()*300), tanks: 10 + Math.floor(Math.random()*20), jets: 3 + Math.floor(Math.random()*7)},
+      resources: {money: 800, food: 200, oil: 300, steel: 100},
+      gdp: p.GDP_MD || 1000,
+      pop: p.POP_EST || 1e6
+    };
+  });
+  state = {
+    playerIso: pIso,
+    countries: cs,
+    currentDay: 1,
+    lastTick: Date.now(),
+    news: [{day: 1, text: `بازی آغاز شد. شما فرمانده ${cs[pIso].nameFa} هستید.`, type: 'info'}],
+    view: 'world',
+    selected: null
+  };
+  save();
+};
+
+// ============ TICK (پردازش روزانه) ============
+const tickDay = () => {
+  state.currentDay++;
+  Object.values(state.countries).forEach(c => {
+    c.resources.money += Math.floor(c.gdp / 100) + 50;
+    c.resources.food += Math.floor(c.pop / 1e6 * 3) + 30;
+    c.resources.oil += Math.floor(c.gdp / 500) + 10;
+    c.resources.steel += Math.floor(c.gdp / 1000) + 5;
+    if (c.owner === 'ai') {
+      const b = c.resources.money;
+      c.army.inf += Math.floor(b / 100);
+      c.army.tanks += Math.floor(b / 500);
+      c.army.jets += Math.floor(b / 2000);
+      c.resources.money = 0;
+      if (Math.random() < 0.08) {
+        const nb = Object.values(state.countries).filter(x => x.iso !== c.iso && x.owner !== 'player' && haversine(c.lat, c.lng, x.lat, x.lng) < NEIGHBOR_KM && armyPow(x) < armyPow(c) * 0.7);
+        if (nb.length) aiAttack(c, nb[Math.floor(Math.random() * nb.length)]);
+      }
+    }
+  });
+};
+
+const aiAttack = (a, d) => {
+  const s = {inf: Math.floor(a.army.inf*0.6), tanks: Math.floor(a.army.tanks*0.6), jets: Math.floor(a.army.jets*0.6)};
+  const ap = (s.inf + s.tanks*5 + s.jets*10) * (0.9 + Math.random()*0.2);
+  const dp = (d.army.inf + d.army.tanks*5 + d.army.jets*10) * (0.9 + Math.random()*0.2) * 1.15;
+  a.army.inf -= s.inf; a.army.tanks -= s.tanks; a.army.jets -= s.jets;
+  if (ap > dp) {
+    a.army.inf += Math.floor(s.inf*0.7); a.army.tanks += Math.floor(s.tanks*0.7); a.army.jets += Math.floor(s.jets*0.7);
+    if (d.owner === 'player') {
+      state.news.unshift({day: state.currentDay, text: `⚠️ ${a.nameFa} به شما حمله کرد و ${d.nameFa} را گرفت!`, type: 'war'});
+      d.owner = 'ai'; d.army = {inf: 0, tanks: 0, jets: 0};
+      const rem = Object.values(state.countries).filter(x => x.owner === 'player');
+      if (rem.length === 0) state.news.unshift({day: state.currentDay, text: '💀 تمام قلمروهای شما از دست رفت!', type: 'war'});
+      else if (d.iso === state.playerIso) { state.playerIso = rem[0].iso; state.news.unshift({day: state.currentDay, text: `پایتخت سقوط کرد! پایتخت جدید: ${rem[0].nameFa}`, type: 'war'}); }
+    } else {
+      d.owner = a.owner; d.army = {inf: 0, tanks: 0, jets: 0};
+      state.news.unshift({day: state.currentDay, text: `${a.nameFa} به ${d.nameFa} حمله کرد و پیروز شد!`, type: 'war'});
+    }
+  } else {
+    d.army.inf = Math.floor(d.army.inf*0.7); d.army.tanks = Math.floor(d.army.tanks*0.7); d.army.jets = Math.floor(d.army.jets*0.7);
+    a.army.inf += Math.floor(s.inf*0.3); a.army.tanks += Math.floor(s.tanks*0.3); a.army.jets += Math.floor(s.jets*0.3);
+    if (d.owner === 'player') state.news.unshift({day: state.currentDay, text: `🛡️ حمله ${a.nameFa} را دفع کردید!`, type: 'war'});
+  }
+};
+
+// ============ PLAYER ATTACK ============
+const playerAttack = tIso => {
+  const p = state.countries[state.playerIso], t = state.countries[tIso];
+  if (!t || t.owner === 'player') return;
+  const dist = haversine(p.lat, p.lng, t.lat, t.lng);
+  if (dist > NEIGHBOR_KM) return toast(`فاصله زیاده (${Math.floor(dist)} کیلومتر)`);
+  const s = {inf: Math.floor(p.army.inf*0.7), tanks: Math.floor(p.army.tanks*0.7), jets: Math.floor(p.army.jets*0.7)};
+  const ap = (s.inf + s.tanks*5 + s.jets*10) * (0.9 + Math.random()*0.2);
+  const dp = (t.army.inf + t.army.tanks*5 + t.army.jets*10) * (0.9 + Math.random()*0.2) * 1.15;
+  p.army.inf -= s.inf; p.army.tanks -= s.tanks; p.army.jets -= s.jets;
+  if (ap > dp) {
+    p.army.inf += Math.floor(s.inf*0.7); p.army.tanks += Math.floor(s.tanks*0.7); p.army.jets += Math.floor(s.jets*0.7);
+    t.owner = 'player'; t.army = {inf: 0, tanks: 0, jets: 0};
+    state.news.unshift({day: state.currentDay, text: `🏆 شما ${t.nameFa} را فتح کردید!`, type: 'war'});
+    toast('🏆 پیروزی!');
+  } else {
+    t.army.inf = Math.floor(t.army.inf*0.7); t.army.tanks = Math.floor(t.army.tanks*0.7); t.army.jets = Math.floor(t.army.jets*0.7);
+    p.army.inf += Math.floor(s.inf*0.3); p.army.tanks += Math.floor(s.tanks*0.3); p.army.jets += Math.floor(s.jets*0.3);
+    state.news.unshift({day: state.currentDay, text: `❌ حمله به ${t.nameFa} شکست خورد.`, type: 'war'});
+    toast('❌ شکست');
+  }
+  state.selected = null; save(); updateGlobe(); renderInfoPanel();
+};
+
+// ============ TIME PASSED ============
+const applyTimePassed = () => {
+  const now = Date.now(), last = state.lastTick || now;
+  const days = Math.floor((now - last) / TICK_MS);
+  if (days > 0) {
+    const apply = Math.min(days, 10);
+    for (let i = 0; i < apply; i++) tickDay();
+    state.lastTick = now; save();
+    toast(`📅 ${apply} روز گذشت`);
+  }
+};
+
+// ============ GLOBE ============
+const colorFor = f => {
+  const iso = f.properties.ISO_A3 || f.properties.iso_a3;
+  const c = state.countries[iso];
+  if (!c) return '#2A3A5C';
+  if (iso === state.playerIso) return '#D4AF37';
+  if (iso === state.selected) return '#FFE066';
+  if (c.owner === 'player') return '#B8860B';
+  return '#4A6D9C';
+};
+
+const labelFor = f => {
+  const iso = f.properties.ISO_A3 || f.properties.iso_a3;
+  const c = state.countries[iso];
+  if (!c) return '';
+  return `<div style="background:#1A2942;color:#E8EEF5;padding:6px 10px;border-radius:8px;font-family:Vazirmatn,sans-serif;border:1px solid #D4AF37;font-size:12px"><b style="color:#D4AF37">${c.flag} ${c.nameFa}</b><br>قدرت: ${armyPow(c)}</div>`;
+};
+
+const setupGlobe = () => {
+  const el = document.getElementById('globe');
+  if (!el) return;
+  if (world) { try { world._destructor && world._destructor(); } catch(e) {} world = null; }
+  world = Globe()(el)
+    .globeImageUrl(EARTH_IMG)
+    .backgroundImageUrl(SKY_IMG)
+    .atmosphereColor('#D4AF37')
+    .atmosphereAltitude(0.18)
+    .polygonsData(geoData.features)
+    .polygonAltitude(f => { const iso = f.properties.ISO_A3 || f.properties.iso_a3; return iso === state.selected ? 0.04 : 0.008; })
+    .polygonCapColor(f => colorFor(f))
+    .polygonSideColor(() => 'rgba(0,0,0,0.3)')
+    .polygonStrokeColor(() => '#111')
+    .polygonLabel(f => labelFor(f))
+    .onPolygonClick(f => { const iso = f.properties.ISO_A3 || f.properties.iso_a3; if (iso && state.countries[iso]) { state.selected = iso; updateGlobe(); renderInfoPanel(); } });
+  world.controls().autoRotate = false;
+  world.controls().enableDamping = true;
+  world.controls().dampingFactor = 0.1;
+  const pc = state.countries[state.playerIso];
+  world.pointOfView({lat: pc.lat, lng: pc.lng, altitude: 2.5});
+};
+
+const updateGlobe = () => {
+  if (!world) return;
+  world
+    .polygonAltitude(f => { const iso = f.properties.ISO_A3 || f.properties.iso_a3; return iso === state.selected ? 0.04 : 0.008; })
+    .polygonCapColor(f => colorFor(f))
+    .polygonLabel(f => labelFor(f));
+};
+
+// ============ RENDER ============
+const renderInfoPanel = () => {
+  const el = document.getElementById('infoPanel');
+  if (!el) return;
+  if (!state.selected) { el.innerHTML = ''; el.classList.remove('on'); return; }
+  el.classList.add('on');
+  const c = state.countries[state.selected], p = state.countries[state.playerIso];
+  const isMine = c.owner === 'player';
+  const dist = haversine(p.lat, p.lng, c.lat, c.lng);
+  const canAtk = !isMine && dist < NEIGHBOR_KM;
+  let actions = '';
+  if (isMine) actions = `<div style="color:var(--gold);text-align:center;font-size:12px;font-weight:700;margin-top:8px">✦ این کشور مال شماست</div>`;
+  else if (canAtk) actions = `<button class="btn btn-danger btn-full" onclick="playerAttack('${c.iso}')" style="margin-top:8px">⚔️ حمله به ${c.nameFa}</button>`;
+  else actions = `<div style="color:var(--muted);text-align:center;font-size:11px;margin-top:8px">فاصله: ${Math.floor(dist)} کیلومتر</div>`;
+  el.innerHTML = `<div class="info-panel">
+    <div class="ip-title">${c.flag} ${c.nameFa}<button class="close" onclick="closeIP()">✕</button></div>
+    <div class="ip-row"><span class="l">قدرت نظامی</span><span class="v g">${armyPow(c)}</span></div>
+    <div class="ip-row"><span class="l">پیاده‌نظام</span><span class="v">${fmt(c.army.inf)}</span></div>
+    <div class="ip-row"><span class="l">تانک</span><span class="v">${fmt(c.army.tanks)}</span></div>
+    <div class="ip-row"><span class="l">جنگنده</span><span class="v">${fmt(c.army.jets)}</span></div>
+    <div class="ip-row"><span class="l">جمعیت</span><span class="v">${fmt(c.pop)}</span></div>
+    <div class="ip-actions">${actions}</div>
+  </div>`;
+};
+
+const renderSelect = () => {
+  const all = geoData.features.map(f => {
+    const p = f.properties, iso = p.ISO_A3 || p.iso_a3;
+    if (!iso || iso === '-99') return null;
+    const iso2 = p.ISO_A2 || p.iso_a2 || '';
+    return {iso, name: getFaName(iso2, p.NAME || p.name || iso), flag: flagFromIso2(iso2), gdp: p.GDP_MD || 1000, pop: p.POP_EST || 1e6};
+  }).filter(Boolean).sort((a, b) => b.gdp - a.gdp);
+  document.body.insertAdjacentHTML('beforeend', `<div class="sel-screen" id="selScreen">
+    <div class="sel-hdr"><h1>🌍 انتخاب کشور</h1><p>${all.length} کشور · قدرت بزرگ‌تر = امتیاز بیشتر</p></div>
+    <div class="sel-search"><input id="selS" placeholder="جستجو..." oninput="filterSel(this.value)"></div>
+    <div class="sel-list" id="selL">${all.map(c => `<div class="sel-item" data-n="${c.name}" onclick="pickC('${c.iso}')"><div class="f">${c.flag}</div><div class="i"><div class="n">${c.name}</div><div class="m">💰 $${fmt(c.gdp)}M · 👥 ${fmt(c.pop)}</div></div></div>`).join('')}</div>
+  </div>`);
+};
+
+window.filterSel = q => { q = q.trim().toLowerCase(); document.querySelectorAll('.sel-item').forEach(e => { e.style.display = !q || e.dataset.n.toLowerCase().includes(q) ? '' : 'none'; }); };
+window.pickC = iso => { document.getElementById('selScreen').remove(); initGame(iso); renderGame(); };
+
+const renderGame = () => {
+  const app = document.getElementById('app');
+  const p = state.countries[state.playerIso];
+  const myCount = Object.values(state.countries).filter(c => c.owner === 'player').length;
+  let main = '';
+  if (state.view === 'world') {
+    main = `<div class="globe-wrap"><div id="globe"></div><div class="globe-loading" id="gl"><div class="spin"></div>در حال بارگذاری نقشه...</div><div class="ip-wrap" id="infoPanel"></div></div>`;
+  } else if (state.view === 'army') main = `<div class="panel">${renderArmy()}</div>`;
+  else if (state.view === 'country') main = `<div class="panel">${renderCountry()}</div>`;
+  else if (state.view === 'diplomacy') main = `<div class="panel">${renderDiplomacy()}</div>`;
+  else if (state.view === 'news') main = `<div class="panel">${renderNews()}</div>`;
+  else if (state.view === 'settings') main = `<div class="panel">${renderSettings()}</div>`;
+  app.innerHTML = `
+    <div class="hdr"><div class="ci"><div class="cn">${p.flag} ${p.nameFa}</div><div class="sub">${myCount} کشور · قدرت ${armyPow(p)}</div></div><div class="day">📅 روز ${state.currentDay}</div></div>
+    <div class="res-row">
+      <div class="res-item">💰 <b>${fmt(p.resources.money)}</b></div>
+      <div class="res-item">🌾 <b>${fmt(p.resources.food)}</b></div>
+      <div class="res-item">⛽ <b>${fmt(p.resources.oil)}</b></div>
+      <div class="res-item">🔩 <b>${fmt(p.resources.steel)}</b></div>
+    </div>
+    ${main}
+    ${renderNav()}
+  `;
+  if (state.view === 'world') {
+    setTimeout(() => {
+      const gl = document.getElementById('gl'); if (gl) gl.style.display = 'none';
+      setupGlobe(); renderInfoPanel();
+    }, 80);
+  }
+};
+
+const renderArmy = () => {
+  const p = state.countries[state.playerIso];
+  return `<div class="card"><h3>🎖️ ارتش شما</h3>
+    <div class="stat-row"><span>پیاده‌نظام</span><span>${fmt(p.army.inf)}</span></div>
+    <div class="stat-row"><span>تانک</span><span>${fmt(p.army.tanks)}</span></div>
+    <div class="stat-row"><span>جنگنده</span><span>${fmt(p.army.jets)}</span></div>
+    <div class="stat-row" style="font-weight:700;color:var(--gold)"><span>قدرت کل</span><span>${armyPow(p)}</span></div>
+  </div>
+  <div class="card"><h3>🏭 استخدام</h3>
+    <div class="unit-row"><div class="ic">🪖</div><div class="info"><div class="name">پیاده‌نظام (+۵۰)</div><div class="cost">💰 ۵۰۰</div></div><button class="btn btn-sm" onclick="rec('inf')">استخدام</button></div>
+    <div class="unit-row"><div class="ic">🚜</div><div class="info"><div class="name">تانک (+۱۰)</div><div class="cost">💰 ۱۰۰۰ · 🔩 ۲۰۰</div></div><button class="btn btn-sm" onclick="rec('tanks')">استخدام</button></div>
+    <div class="unit-row"><div class="ic">✈️</div><div class="info"><div class="name">جنگنده (+۵)</div><div class="cost">💰 ۳۰۰۰ · 🔩 ۵۰۰</div></div><button class="btn btn-sm" onclick="rec('jets')">استخدام</button></div>
+  </div>`;
+};
+
+window.rec = type => {
+  const p = state.countries[state.playerIso];
+  const c = {inf: {money: 500, steel: 0, amt: 50}, tanks: {money: 1000, steel: 200, amt: 10}, jets: {money: 3000, steel: 500, amt: 5}}[type];
+  if (p.resources.money < c.money) return toast('پول کمه');
+  if (p.resources.steel < c.steel) return toast('فولاد کمه');
+  p.resources.money -= c.money; p.resources.steel -= c.steel; p.army[type] += c.amt;
+  toast('✅ اضافه شد'); save(); renderGame();
+};
+
+const renderCountry = () => {
+  const p = state.countries[state.playerIso];
+  return `<div class="card"><h3>${p.flag} ${p.nameFa}</h3>
+    <div class="stat-row"><span>جمعیت</span><span>${fmt(p.pop)}</span></div>
+    <div class="stat-row"><span>GDP</span><span>$${fmt(p.gdp)}M</span></div>
+    <div class="stat-row"><span>ثبات</span><span>۷۰٪</span></div>
+  </div>
+  <div class="card"><h3>⏩ کنترل زمان</h3>
+    <button class="btn btn-secondary btn-full" onclick="skipDay()">رد کردن یک روز (تست)</button>
+    <div style="color:var(--muted);font-size:11px;margin-top:8px;line-height:1.6">در حالت واقعی، هر ۲۴ ساعت یک روز می‌گذرد. این دکمه فقط برای تست سریع است.</div>
+  </div>`;
+};
+
+window.skipDay = () => { tickDay(); save(); renderGame(); toast('📅 روز بعد'); };
+
+const renderDiplomacy = () => {
+  const p = state.countries[state.playerIso];
+  const nbs = Object.values(state.countries).filter(c => c.iso !== p.iso && haversine(p.lat, p.lng, c.lat, c.lng) < NEIGHBOR_KM).sort((a, b) => haversine(p.lat, p.lng, a.lat, a.lng) - haversine(p.lat, p.lng, b.lat, b.lng));
+  return `<div class="card"><h3>🤝 همسایگان</h3>
+    ${nbs.length === 0 ? '<div style="color:var(--muted);font-size:12px">همسایه‌ای نیست</div>' :
+      nbs.slice(0, 30).map(n => `<div class="unit-row">
+        <div class="ic">${n.flag}</div>
+        <div class="info"><div class="name">${n.nameFa}</div><div class="cost">${Math.floor(haversine(p.lat, p.lng, n.lat, n.lng))} کیلومتر · قدرت ${armyPow(n)}</div></div>
+        ${n.owner !== 'player' ? `<button class="btn btn-sm btn-danger" onclick="playerAttack('${n.iso}')">حمله</button>` : '<span style="color:var(--gold);font-size:11px">مال شما</span>'}
+      </div>`).join('')}
+  </div>`;
+};
+
+const renderNews = () => `<div class="card"><h3>📰 اخبار</h3>${state.news.slice(0, 50).map(n => `<div class="news-item ${n.type}"><div class="d">📅 روز ${n.day}</div><div>${n.text}</div></div>`).join('')}</div>`;
+
+const renderSettings = () => `<div class="card"><h3>⚙️ تنظیمات</h3>
+    <div class="stat-row"><span>سرعت بازی</span><span>هر ۲۴ ساعت</span></div>
+    <div class="stat-row"><span>تعداد کشورها</span><span>${Object.keys(state.countries).length}</span></div>
+    <div class="stat-row"><span>ذخیره خودکار</span><span style="color:var(--green)">فعال</span></div>
+  </div>
+  <div class="card"><h3>🎮 بازی</h3>
+    <button class="btn btn-secondary btn-full" onclick="restart()" style="margin-bottom:8px">🔄 شروع مجدد</button>
+  </div>`;
+
+window.restart = () => { if (!confirm('بازی ریست شود؟')) return; try { localStorage.removeItem(SK); } catch(e) {} state = null; if (world) { world._destructor && world._destructor(); world = null; } document.getElementById('app').innerHTML = ''; renderSelect(); };
+window.closeIP = () => { state.selected = null; updateGlobe(); renderInfoPanel(); };
+
+const renderNav = () => {
+  const items = [{id: 'world', icon: '🌍', l: 'جهان'}, {id: 'army', icon: '⚔️', l: 'ارتش'}, {id: 'country', icon: '🏛️', l: 'کشور'}, {id: 'diplomacy', icon: '🤝', l: 'دیپلماسی'}, {id: 'news', icon: '📰', l: 'اخبار'}, {id: 'settings', icon: '⚙️', l: 'تنظیمات'}];
+  return `<div class="bnav">${items.map(t => `<button class="nb ${state.view === t.id ? 'active' : ''}" onclick="switchV('${t.id}')"><div class="ic">${t.icon}</div><div>${t.l}</div></button>`).join('')}</div>`;
+};
+window.switchV = v => { state.view = v; save(); renderGame(); };
+window.playerAttack = playerAttack;
+
+// ============ BOOT ============
+(async () => {
+  const app = document.getElementById('app');
+  app.innerHTML = `<div style="height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0A1628;color:#D4AF37;padding:20px;text-align:center">
+    <div style="font-size:64px;margin-bottom:16px">🌍</div>
+    <div style="font-size:20px;font-weight:900;letter-spacing:2px">WORLD WAR PRIME</div>
+    <div style="font-size:12px;color:#8A9BB0;margin-top:8px">در حال بارگذاری نقشه...</div>
+    <div class="spin" style="margin-top:20px"></div>
+  </div>`;
+  try {
+    const r = await fetch(GEO_URL);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    geoData = await r.json();
+  } catch(e) {
+    app.innerHTML = `<div style="padding:20px;color:#DC2626;text-align:center;font-family:Tahoma">خطا در بارگذاری نقشه: ${e.message}<br><br>اینترنت خود را بررسی کنید</div>`;
+    return;
+  }
+  const saved = await load();
+  if (saved) { state = saved; if (!state.view) state.view = 'world'; applyTimePassed(); renderGame(); }
+  else renderSelect();
+})();
+</script>
+</body>
+</html>

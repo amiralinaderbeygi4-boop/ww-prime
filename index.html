@@ -7,20 +7,25 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0A1628;--surface:#1A2942;--surface-2:#152238;--border:#2A3A5C;--text:#E8EEF5;--muted:#8A9BB0;--gold:#D4AF37;--gold-2:#B8860B;--red:#DC2626;--green:#10B981}
+:root{--bg:#0A1628;--surface:#1A2942;--surface-2:#152238;--border:#2A3A5C;--text:#E8EEF5;--muted:#8A9BB0;--gold:#D4AF37;--gold-2:#B8860B;--red:#DC2626;--green:#10B981;--blue:#3B82F6;--warning:#F59E0B}
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;font-family:'Vazirmatn',Tahoma,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;direction:rtl;overscroll-behavior:none}
 button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,textarea,select{font-family:inherit;font-size:inherit;color:inherit;outline:none}
 #app{max-width:560px;margin:0 auto;height:100vh;height:100dvh;background:var(--bg);display:flex;flex-direction:column;position:relative;overflow:hidden}
-.hdr{padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top));display:flex;align-items:center;gap:10px;background:linear-gradient(180deg,#0A1628,rgba(10,22,40,.85));backdrop-filter:blur(10px);border-bottom:1px solid var(--border);z-index:100;flex-shrink:0}
+.hdr{padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top));display:flex;align-items:center;gap:8px;background:linear-gradient(180deg,#0A1628,rgba(10,22,40,.85));backdrop-filter:blur(10px);border-bottom:1px solid var(--border);z-index:100;flex-shrink:0}
 .hdr .ci{flex:1;min-width:0}
-.hdr .cn{font-size:15px;font-weight:800;display:flex;align-items:center;gap:6px}
+.hdr .cn{font-size:15px;font-weight:800;display:flex;align-items:center;gap:5px}
 .hdr .sub{font-size:11px;color:var(--muted);margin-top:1px}
-.hdr .day{background:rgba(212,175,55,.15);color:var(--gold);padding:5px 12px;border-radius:10px;font-size:11px;font-weight:700;white-space:nowrap}
+.hdr .day{background:rgba(212,175,55,.15);color:var(--gold);padding:5px 10px;border-radius:10px;font-size:11px;font-weight:700;white-space:nowrap}
+.hdr .crown{background:linear-gradient(135deg,var(--gold),var(--gold-2));color:#0A1628;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 2px 8px rgba(212,175,55,.4);flex-shrink:0}
+.vip-b{background:linear-gradient(135deg,#FFD700,#FFA500);color:#5A3E00;font-size:9px;font-weight:900;padding:1px 6px;border-radius:6px;border:1px solid #FFD700}
+.ver-b{color:#1DA1F2;font-size:12px}
 .res-row{padding:6px 14px;display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;background:#0F1E3D;border-bottom:1px solid var(--border);flex-shrink:0;z-index:100}
 .res-row::-webkit-scrollbar{display:none}
 .res-item{background:var(--surface);border:1px solid var(--border);border-radius:7px;padding:4px 9px;font-size:11px;white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:4px}
 .res-item b{color:var(--gold)}
+.announce-bar{background:linear-gradient(90deg,rgba(212,175,55,.2),rgba(212,175,55,.1));border-bottom:1px solid var(--gold);padding:6px 14px;font-size:11.5px;color:var(--gold);display:flex;align-items:center;gap:6px;flex-shrink:0}
 .globe-wrap{flex:1;position:relative;min-height:0;overflow:hidden}
 #globe{width:100%;height:100%}
 .globe-loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--gold);font-size:14px;background:var(--bg);z-index:10;text-align:center;padding:20px}
@@ -42,6 +47,7 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .btn:active{transform:scale(.96)}
 .btn-danger{background:linear-gradient(135deg,var(--red),#991B1B);color:#fff}
 .btn-secondary{background:var(--surface-2);color:var(--text);border:1px solid var(--border)}
+.btn-green{background:linear-gradient(135deg,var(--green),#059669);color:#fff}
 .btn-sm{padding:6px 12px;font-size:12px}
 .btn-full{width:100%}
 .bnav{background:var(--surface);border-top:1px solid var(--border);padding:6px 2px max(6px,env(safe-area-inset-bottom));display:flex;justify-content:space-around;flex-shrink:0;z-index:100}
@@ -64,14 +70,14 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .news-item:last-child{border-bottom:none}
 .news-item .d{color:var(--gold);font-weight:700;font-size:11px;margin-bottom:3px}
 .news-item.war .d{color:var(--red)}
-.toast{position:fixed;bottom:110px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--surface);color:var(--text);padding:12px 20px;border-radius:24px;font-size:13px;font-weight:600;z-index:2000;opacity:0;pointer-events:none;transition:all .3s;border:1px solid var(--gold);max-width:90%;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.toast{position:fixed;bottom:110px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--surface);color:var(--text);padding:12px 20px;border-radius:24px;font-size:13px;font-weight:600;z-index:2000;opacity:0;pointer-events:none;transition:all .3s;border:1px solid var(--gold);max-width:90%;box-shadow:0 8px 24px rgba(0,0,0,.5);text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .sel-screen{position:fixed;inset:0;background:linear-gradient(180deg,var(--bg),#0F1E3D);display:flex;flex-direction:column;z-index:500;overflow:hidden}
 .sel-hdr{padding:24px 20px 12px;text-align:center}
 .sel-hdr h1{font-size:24px;font-weight:900;color:var(--gold);letter-spacing:1px;margin-bottom:6px}
 .sel-hdr p{font-size:13px;color:var(--muted)}
 .sel-search{padding:0 16px 12px}
-.sel-search input{width:100%;padding:11px 14px;background:var(--surface);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:inherit;font-size:13px;outline:none}
+.sel-search input{width:100%;padding:11px 14px;background:var(--surface);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:13px}
 .sel-search input:focus{border-color:var(--gold)}
 .sel-list{flex:1;overflow-y:auto;padding:0 16px 16px;display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start}
 .sel-item{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px;display:flex;align-items:center;gap:8px;cursor:pointer;transition:transform .1s}
@@ -80,10 +86,35 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .sel-item .i{flex:1;min-width:0}
 .sel-item .n{font-weight:700;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sel-item .m{font-size:10px;color:var(--muted);margin-top:1px}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(4px);z-index:1500;display:none;align-items:center;justify-content:center;padding:16px}
+.modal-bg.show{display:flex}
+.modal{background:var(--surface);border:1px solid var(--gold);border-radius:16px;width:100%;max-width:460px;max-height:90vh;overflow-y:auto;padding:18px}
+.modal h3{color:var(--gold);font-size:16px;font-weight:800;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.modal h3 .close{margin-right:auto;width:28px;height:28px;border-radius:50%;background:var(--surface-2);border:1px solid var(--border);color:var(--muted);font-size:13px}
+.inp{width:100%;padding:11px 12px;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px;margin-bottom:8px}
+.inp:focus{border-color:var(--gold)}
+.lbl{font-size:11px;color:var(--muted);margin-bottom:4px;display:block;font-weight:600}
+.admin-tabs{display:flex;gap:4px;margin-bottom:12px;overflow-x:auto;padding-bottom:4px}
+.admin-tab{padding:7px 12px;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap}
+.admin-tab.active{background:var(--gold);color:#0A1628;border-color:var(--gold)}
+.user-item{padding:10px;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;margin-bottom:8px}
+.user-item .u-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.user-item .u-name{font-weight:700;font-size:13px;flex:1}
+.user-item .u-id{font-size:10px;color:var(--muted);direction:ltr}
+.user-item .u-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.badge-pending{background:rgba(245,158,11,.2);color:#F59E0B;padding:2px 8px;border-radius:6px;font-size:10px;font-weight:700}
+.badge-active{background:rgba(16,185,129,.2);color:#10B981;padding:2px 8px;border-radius:6px;font-size:10px;font-weight:700}
+.badge-banned{background:rgba(220,38,38,.2);color:#DC2626;padding:2px 8px;border-radius:6px;font-size:10px;font-weight:700}
+.badge-vip{background:linear-gradient(135deg,#FFD700,#FFA500);color:#5A3E00;padding:2px 8px;border-radius:6px;font-size:10px;font-weight:900}
+.card-box{background:var(--surface-2);border:1px solid var(--gold);border-radius:10px;padding:12px;text-align:center;margin:8px 0}
+.card-num{font-size:18px;font-weight:800;letter-spacing:2px;color:var(--gold);direction:ltr;font-family:monospace;user-select:all}
+.banned-screen{padding:40px 20px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;background:linear-gradient(180deg,var(--bg),#0F1E3D)}
+.tb-btn{width:36px;height:36px;border-radius:50%;background:var(--surface-2);display:flex;align-items:center;justify-content:center;font-size:16px;color:var(--text)}
 </style>
 </head>
 <body>
 <div id="app"></div>
+<div class="modal-bg" id="modalBg" onclick="if(event.target===this)closeModal()"><div class="modal" id="modal"></div></div>
 <div class="toast" id="toast"></div>
 <script src="https://unpkg.com/globe.gl"></script>
 <script>
@@ -91,22 +122,35 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 
 // ============ TELEGRAM ============
 const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-if (tg) {
-  try { tg.ready(); tg.expand(); } catch(e) {}
-  if (tg.themeParams && tg.themeParams.bg_color) {
-    document.documentElement.style.setProperty('--bg', tg.themeParams.bg_color || '#0A1628');
-  }
-}
+if (tg) { try { tg.ready(); tg.expand(); } catch(e) {} }
+const tgUser = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user : {};
+const MY_ID = tgUser.id ? String(tgUser.id) : 'local';
+const MY_USERNAME = tgUser.username || '';
+const MY_NAME = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ') || 'فرمانده';
 
 // ============ CONFIG ============
-const GEO_URL = 'https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@master/geojson/ne_110m_admin_0_countries.geojson';
-const EARTH_IMG = 'https://unpkg.com/three-globe/example/img/earth-night.jpg';
-const SKY_IMG = 'https://unpkg.com/three-globe/example/img/night-sky.png';
-const TICK_MS = 24 * 60 * 60 * 1000; // 24 ساعت واقعی = 1 روز بازی
+const GEO_URLS = [
+  'https://fastly.jsdelivr.net/gh/nvkelso/natural-earth-vector@master/geojson/ne_110m_admin_0_countries.geojson',
+  'https://gcore.jsdelivr.net/gh/nvkelso/natural-earth-vector@master/geojson/ne_110m_admin_0_countries.geojson',
+  'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_0_countries.geojson',
+  'https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@master/geojson/ne_110m_admin_0_countries.geojson'
+];
+const EARTH_IMG = 'https://fastly.jsdelivr.net/npm/three-globe/example/img/earth-night.jpg';
+const SKY_IMG = 'https://fastly.jsdelivr.net/npm/three-globe/example/img/night-sky.png';
+const TICK_MS = 24 * 60 * 60 * 1000;
 const NEIGHBOR_KM = 3000;
-const SK = 'ww_prime_v3';
+const SK = 'ww_prime_v4';
+const SK_CFG = 'ww_prime_cfg_v1';
+const SK_USER = 'ww_prime_user_v1';
+
+const DEFAULT_CFG = {ownerTgId: '', price: 199000, card: '6221061221747423', cardOwner: 'امیرعلی نادربیگی', announce: '', sbUrl: '', sbKey: ''};
 
 let state = null, world = null, geoData = null;
+let cfg = {...DEFAULT_CFG};
+let myProfile = {id: MY_ID, name: MY_NAME, username: MY_USERNAME, isPremium: false, isVerified: false, isBanned: false, country: ''};
+let usersCache = [];
+let paymentsCache = [];
+let adminTab = 'god';
 
 // ============ HELPERS ============
 const fmt = n => { n = Math.floor(n); if (n >= 1e6) return (n/1e6).toFixed(1) + 'M'; if (n >= 1e3) return (n/1e3).toFixed(1) + 'K'; return String(n); };
@@ -114,40 +158,72 @@ const armyPow = c => c.army.inf + c.army.tanks * 5 + c.army.jets * 10;
 const flagFromIso2 = i => { if (!i || i.length !== 2) return '🏳️'; return i.toUpperCase().replace(/./g, ch => String.fromCodePoint(127397 + ch.charCodeAt(0))); };
 const haversine = (a, b, c, d) => { const R = 6371, dl = (c-a)*Math.PI/180, dg = (d-b)*Math.PI/180; const x = Math.sin(dl/2)**2 + Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(dg/2)**2; return R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1-x)); };
 const centroidOf = g => { let sl = 0, st = 0, n = 0; const pp = p => p.forEach(r => r.forEach(pt => { sl += pt[0]; st += pt[1]; n++; })); if (g.type === 'Polygon') pp(g.coordinates); else if (g.type === 'MultiPolygon') g.coordinates.forEach(pp); return n > 0 ? [sl/n, st/n] : [0, 0]; };
-
 let faNames = null;
 try { faNames = new Intl.DisplayNames(['fa'], {type: 'region'}); } catch(e) {}
 const getFaName = (iso2, fallback) => {
-  if (faNames && iso2 && iso2.length === 2) {
-    try { const n = faNames.of(iso2); if (n) return n; } catch(e) {}
-  }
+  if (faNames && iso2 && iso2.length === 2) { try { const n = faNames.of(iso2); if (n) return n; } catch(e) {} }
   return fallback || iso2 || '?';
 };
-
 const toast = m => { const e = document.getElementById('toast'); e.textContent = m; e.classList.add('show'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('show'), 2500); };
+const isOwner = () => cfg.ownerTgId && String(cfg.ownerTgId) === String(MY_ID);
 
-// ============ STORAGE (Telegram CloudStorage if available, else localStorage) ============
-const cloud = tg && tg.CloudStorage ? tg.CloudStorage : null;
-
-const save = () => {
-  const data = JSON.stringify(state);
-  try { localStorage.setItem(SK, data); } catch(e) {}
-  if (cloud) {
-    try { cloud.setItem(SK, data, () => {}); } catch(e) {}
-  }
-};
-
-const load = async () => {
-  if (cloud) {
-    try {
-      const r = await new Promise(res => { cloud.getItem(SK, (err, val) => res(err ? null : val)); });
-      if (r) { const p = JSON.parse(r); if (p && p.countries) return p; }
-    } catch(e) {}
-  }
+// ============ STORAGE ============
+const cloud = (tg && tg.CloudStorage) ? tg.CloudStorage : null;
+const saveGame = () => { const d = JSON.stringify(state); try { localStorage.setItem(SK, d); } catch(e) {} if (cloud) { try { cloud.setItem(SK, d, () => {}); } catch(e) {} } };
+const loadGame = async () => {
+  if (cloud) { try { const r = await new Promise(res => { cloud.getItem(SK, (err, val) => res(err ? null : val)); }); if (r) { const p = JSON.parse(r); if (p && p.countries) return p; } } catch(e) {} }
   try { const r = localStorage.getItem(SK); if (!r) return null; const p = JSON.parse(r); return p && p.countries ? p : null; } catch(e) { return null; }
 };
+const saveCfg = () => { try { localStorage.setItem(SK_CFG, JSON.stringify(cfg)); } catch(e) {} };
+const loadCfg = () => { try { const r = localStorage.getItem(SK_CFG); if (r) cfg = {...DEFAULT_CFG, ...JSON.parse(r)}; } catch(e) {} };
+const saveProfile = () => { try { localStorage.setItem(SK_USER, JSON.stringify(myProfile)); } catch(e) {} };
+const loadProfile = () => { try { const r = localStorage.getItem(SK_USER); if (r) myProfile = {...myProfile, ...JSON.parse(r)}; } catch(e) {} };
 
-// ============ INIT GAME ============
+// ============ SUPABASE ============
+const sbReady = () => cfg.sbUrl && cfg.sbKey;
+const sbHdr = () => ({'apikey': cfg.sbKey, 'Authorization': 'Bearer ' + cfg.sbKey, 'Content-Type': 'application/json', 'Prefer': 'return=representation'});
+const sbGet = async (table, q='') => { if (!sbReady()) return []; try { const r = await fetch(`${cfg.sbUrl}/rest/v1/${table}${q}`, {headers: sbHdr()}); if (!r.ok) return []; return await r.json(); } catch(e) { return []; } };
+const sbUpsert = async (table, data) => { if (!sbReady()) return false; try { const r = await fetch(`${cfg.sbUrl}/rest/v1/${table}`, {method: 'POST', headers: {...sbHdr(), 'Prefer': 'resolution=merge-duplicates,return=representation'}, body: JSON.stringify(data)}); return r.ok; } catch(e) { return false; } };
+const sbPatch = async (table, q, data) => { if (!sbReady()) return false; try { const r = await fetch(`${cfg.sbUrl}/rest/v1/${table}${q}`, {method: 'PATCH', headers: sbHdr(), body: JSON.stringify(data)}); return r.ok; } catch(e) { return false; } };
+
+const syncMe = async () => {
+  if (!sbReady() || MY_ID === 'local') return;
+  await sbUpsert('ww_users', {
+    tg_id: MY_ID, name: MY_NAME, username: MY_USERNAME,
+    is_premium: myProfile.isPremium || false,
+    is_verified: myProfile.isVerified || false,
+    is_banned: myProfile.isBanned || false,
+    country: state && state.playerIso ? state.playerIso : '',
+    last_seen: new Date().toISOString()
+  });
+  const rows = await sbGet('ww_users', `?tg_id=eq.${MY_ID}`);
+  if (rows && rows[0]) {
+    myProfile.isPremium = !!rows[0].is_premium;
+    myProfile.isVerified = !!rows[0].is_verified;
+    myProfile.isBanned = !!rows[0].is_banned;
+    saveProfile();
+  }
+};
+
+const loadGlobalCfg = async () => {
+  if (!sbReady()) return;
+  const rows = await sbGet('ww_config', '?id=eq.1');
+  if (rows && rows[0]) {
+    cfg.price = rows[0].price ?? cfg.price;
+    cfg.card = rows[0].card ?? cfg.card;
+    cfg.cardOwner = rows[0].card_owner ?? cfg.cardOwner;
+    cfg.announce = rows[0].announce ?? cfg.announce;
+    cfg.ownerTgId = rows[0].owner_tg_id ?? cfg.ownerTgId;
+    saveCfg();
+  }
+};
+
+const saveGlobalCfg = async () => {
+  if (!sbReady()) return;
+  await sbUpsert('ww_config', {id: 1, price: cfg.price, card: cfg.card, card_owner: cfg.cardOwner, announce: cfg.announce, owner_tg_id: cfg.ownerTgId});
+};
+
+// ============ GAME STATE ============
 const initGame = pIso => {
   const cs = {};
   geoData.features.forEach(f => {
@@ -157,8 +233,7 @@ const initGame = pIso => {
     const [lng, lat] = centroidOf(f.geometry);
     const iso2 = p.ISO_A2 || p.iso_a2 || '';
     cs[iso] = {
-      iso,
-      iso2,
+      iso, iso2,
       nameFa: getFaName(iso2, p.NAME || p.name || iso),
       nameEn: p.NAME || p.name || iso,
       flag: flagFromIso2(iso2),
@@ -170,26 +245,22 @@ const initGame = pIso => {
       pop: p.POP_EST || 1e6
     };
   });
-  state = {
-    playerIso: pIso,
-    countries: cs,
-    currentDay: 1,
-    lastTick: Date.now(),
-    news: [{day: 1, text: `بازی آغاز شد. شما فرمانده ${cs[pIso].nameFa} هستید.`, type: 'info'}],
-    view: 'world',
-    selected: null
-  };
-  save();
+  state = {playerIso: pIso, countries: cs, currentDay: 1, lastTick: Date.now(), news: [{day: 1, text: `بازی آغاز شد. شما فرمانده ${cs[pIso].nameFa} هستید.`, type: 'info'}], view: 'world', selected: null};
+  saveGame();
+  myProfile.country = pIso;
+  saveProfile();
+  syncMe();
 };
 
-// ============ TICK (پردازش روزانه) ============
 const tickDay = () => {
   state.currentDay++;
+  const mult = myProfile.isPremium ? 2 : 1;
   Object.values(state.countries).forEach(c => {
-    c.resources.money += Math.floor(c.gdp / 100) + 50;
-    c.resources.food += Math.floor(c.pop / 1e6 * 3) + 30;
-    c.resources.oil += Math.floor(c.gdp / 500) + 10;
-    c.resources.steel += Math.floor(c.gdp / 1000) + 5;
+    const m = (c.owner === 'player') ? mult : 1;
+    c.resources.money += Math.floor(c.gdp / 100 * m) + 50;
+    c.resources.food += Math.floor(c.pop / 1e6 * 3 * m) + 30;
+    c.resources.oil += Math.floor(c.gdp / 500 * m) + 10;
+    c.resources.steel += Math.floor(c.gdp / 1000 * m) + 5;
     if (c.owner === 'ai') {
       const b = c.resources.money;
       c.army.inf += Math.floor(b / 100);
@@ -228,14 +299,13 @@ const aiAttack = (a, d) => {
   }
 };
 
-// ============ PLAYER ATTACK ============
 const playerAttack = tIso => {
   const p = state.countries[state.playerIso], t = state.countries[tIso];
   if (!t || t.owner === 'player') return;
   const dist = haversine(p.lat, p.lng, t.lat, t.lng);
   if (dist > NEIGHBOR_KM) return toast(`فاصله زیاده (${Math.floor(dist)} کیلومتر)`);
   const s = {inf: Math.floor(p.army.inf*0.7), tanks: Math.floor(p.army.tanks*0.7), jets: Math.floor(p.army.jets*0.7)};
-  const ap = (s.inf + s.tanks*5 + s.jets*10) * (0.9 + Math.random()*0.2);
+  const ap = (s.inf + s.tanks*5 + s.jets*10) * (0.9 + Math.random()*0.2) * (myProfile.isPremium ? 1.15 : 1);
   const dp = (t.army.inf + t.army.tanks*5 + t.army.jets*10) * (0.9 + Math.random()*0.2) * 1.15;
   p.army.inf -= s.inf; p.army.tanks -= s.tanks; p.army.jets -= s.jets;
   if (ap > dp) {
@@ -249,22 +319,24 @@ const playerAttack = tIso => {
     state.news.unshift({day: state.currentDay, text: `❌ حمله به ${t.nameFa} شکست خورد.`, type: 'war'});
     toast('❌ شکست');
   }
-  state.selected = null; save(); updateGlobe(); renderInfoPanel();
+  state.selected = null; saveGame(); updateGlobe(); renderInfoPanel();
 };
 
-// ============ TIME PASSED ============
 const applyTimePassed = () => {
   const now = Date.now(), last = state.lastTick || now;
   const days = Math.floor((now - last) / TICK_MS);
   if (days > 0) {
     const apply = Math.min(days, 10);
     for (let i = 0; i < apply; i++) tickDay();
-    state.lastTick = now; save();
+    state.lastTick = now; saveGame();
     toast(`📅 ${apply} روز گذشت`);
   }
 };
 
-// ============ GLOBE ============
+const openModal = html => { document.getElementById('modal').innerHTML = html; document.getElementById('modalBg').classList.add('show'); };
+const closeModal = () => document.getElementById('modalBg').classList.remove('show');
+window.closeModal = closeModal;
+
 const colorFor = f => {
   const iso = f.properties.ISO_A3 || f.properties.iso_a3;
   const c = state.countries[iso];
@@ -274,23 +346,18 @@ const colorFor = f => {
   if (c.owner === 'player') return '#B8860B';
   return '#4A6D9C';
 };
-
 const labelFor = f => {
   const iso = f.properties.ISO_A3 || f.properties.iso_a3;
   const c = state.countries[iso];
   if (!c) return '';
   return `<div style="background:#1A2942;color:#E8EEF5;padding:6px 10px;border-radius:8px;font-family:Vazirmatn,sans-serif;border:1px solid #D4AF37;font-size:12px"><b style="color:#D4AF37">${c.flag} ${c.nameFa}</b><br>قدرت: ${armyPow(c)}</div>`;
 };
-
 const setupGlobe = () => {
-  const el = document.getElementById('globe');
-  if (!el) return;
+  const el = document.getElementById('globe'); if (!el) return;
   if (world) { try { world._destructor && world._destructor(); } catch(e) {} world = null; }
   world = Globe()(el)
-    .globeImageUrl(EARTH_IMG)
-    .backgroundImageUrl(SKY_IMG)
-    .atmosphereColor('#D4AF37')
-    .atmosphereAltitude(0.18)
+    .globeImageUrl(EARTH_IMG).backgroundImageUrl(SKY_IMG)
+    .atmosphereColor('#D4AF37').atmosphereAltitude(0.18)
     .polygonsData(geoData.features)
     .polygonAltitude(f => { const iso = f.properties.ISO_A3 || f.properties.iso_a3; return iso === state.selected ? 0.04 : 0.008; })
     .polygonCapColor(f => colorFor(f))
@@ -304,19 +371,14 @@ const setupGlobe = () => {
   const pc = state.countries[state.playerIso];
   world.pointOfView({lat: pc.lat, lng: pc.lng, altitude: 2.5});
 };
-
 const updateGlobe = () => {
   if (!world) return;
-  world
-    .polygonAltitude(f => { const iso = f.properties.ISO_A3 || f.properties.iso_a3; return iso === state.selected ? 0.04 : 0.008; })
-    .polygonCapColor(f => colorFor(f))
-    .polygonLabel(f => labelFor(f));
+  world.polygonAltitude(f => { const iso = f.properties.ISO_A3 || f.properties.iso_a3; return iso === state.selected ? 0.04 : 0.008; })
+    .polygonCapColor(f => colorFor(f)).polygonLabel(f => labelFor(f));
 };
 
-// ============ RENDER ============
 const renderInfoPanel = () => {
-  const el = document.getElementById('infoPanel');
-  if (!el) return;
+  const el = document.getElementById('infoPanel'); if (!el) return;
   if (!state.selected) { el.innerHTML = ''; el.classList.remove('on'); return; }
   el.classList.add('on');
   const c = state.countries[state.selected], p = state.countries[state.playerIso];
@@ -345,69 +407,90 @@ const renderSelect = () => {
     const iso2 = p.ISO_A2 || p.iso_a2 || '';
     return {iso, name: getFaName(iso2, p.NAME || p.name || iso), flag: flagFromIso2(iso2), gdp: p.GDP_MD || 1000, pop: p.POP_EST || 1e6};
   }).filter(Boolean).sort((a, b) => b.gdp - a.gdp);
+  const old = document.getElementById('selScreen'); if (old) old.remove();
   document.body.insertAdjacentHTML('beforeend', `<div class="sel-screen" id="selScreen">
-    <div class="sel-hdr"><h1>🌍 انتخاب کشور</h1><p>${all.length} کشور · قدرت بزرگ‌تر = امتیاز بیشتر</p></div>
+    <div class="sel-hdr"><h1>🌍 انتخاب کشور</h1><p>${all.length} کشور</p></div>
     <div class="sel-search"><input id="selS" placeholder="جستجو..." oninput="filterSel(this.value)"></div>
     <div class="sel-list" id="selL">${all.map(c => `<div class="sel-item" data-n="${c.name}" onclick="pickC('${c.iso}')"><div class="f">${c.flag}</div><div class="i"><div class="n">${c.name}</div><div class="m">💰 $${fmt(c.gdp)}M · 👥 ${fmt(c.pop)}</div></div></div>`).join('')}</div>
   </div>`);
 };
-
 window.filterSel = q => { q = q.trim().toLowerCase(); document.querySelectorAll('.sel-item').forEach(e => { e.style.display = !q || e.dataset.n.toLowerCase().includes(q) ? '' : 'none'; }); };
 window.pickC = iso => { document.getElementById('selScreen').remove(); initGame(iso); renderGame(); };
+window.startGame = () => { renderSelect(); };
 
 const renderGame = () => {
   const app = document.getElementById('app');
+  if (myProfile.isBanned) {
+    app.innerHTML = `<div class="banned-screen"><div style="font-size:80px;margin-bottom:20px">🚫</div><h1 style="color:var(--red);font-size:22px;font-weight:800;margin-bottom:12px">حساب تعلیق شده</h1><p style="color:var(--muted);font-size:13px;line-height:1.7;max-width:300px">حساب شما توسط مدیریت بازی تعلیق شده است.</p></div>`;
+    return;
+  }
+  if (!state) {
+    app.innerHTML = `<div style="height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:40px 20px;text-align:center">
+      <div style="font-size:80px;margin-bottom:20px">🌍</div>
+      <h1 style="color:var(--gold);font-size:24px;font-weight:900;margin-bottom:8px">WORLD WAR PRIME</h1>
+      <p style="color:var(--muted);font-size:13px;margin-bottom:32px">بازی استراتژیک جهانی</p>
+      <button class="btn" onclick="startGame()" style="font-size:16px;padding:16px 40px">شروع بازی</button>
+    </div>`;
+    return;
+  }
+  if (state.gameOver) {
+    app.innerHTML = `<div style="height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:40px 20px;text-align:center"><div style="font-size:80px;margin-bottom:20px">💀</div><h1 style="color:var(--red);font-size:22px;margin-bottom:16px">بازی تمام شد</h1><button class="btn" onclick="restart()">شروع دوباره</button></div>`;
+    return;
+  }
+  if (state.view === 'admin') { app.innerHTML = renderAdmin(); return; }
+
   const p = state.countries[state.playerIso];
   const myCount = Object.values(state.countries).filter(c => c.owner === 'player').length;
   let main = '';
-  if (state.view === 'world') {
-    main = `<div class="globe-wrap"><div id="globe"></div><div class="globe-loading" id="gl"><div class="spin"></div>در حال بارگذاری نقشه...</div><div class="ip-wrap" id="infoPanel"></div></div>`;
-  } else if (state.view === 'army') main = `<div class="panel">${renderArmy()}</div>`;
+  if (state.view === 'world') main = `<div class="globe-wrap"><div id="globe"></div><div class="globe-loading" id="gl"><div class="spin"></div>در حال بارگذاری نقشه...</div><div class="ip-wrap" id="infoPanel"></div></div>`;
+  else if (state.view === 'army') main = `<div class="panel">${renderArmy()}</div>`;
   else if (state.view === 'country') main = `<div class="panel">${renderCountry()}</div>`;
   else if (state.view === 'diplomacy') main = `<div class="panel">${renderDiplomacy()}</div>`;
   else if (state.view === 'news') main = `<div class="panel">${renderNews()}</div>`;
   else if (state.view === 'settings') main = `<div class="panel">${renderSettings()}</div>`;
+
+  const vipBadge = myProfile.isPremium ? '<span class="vip-b">👑 VIP</span>' : '';
+  const verBadge = myProfile.isVerified ? '<span class="ver-b">✔️</span>' : '';
+  const crownBtn = isOwner() ? `<button class="crown" onclick="switchV('admin')">👑</button>` : '';
+  const announceBar = cfg.announce ? `<div class="announce-bar">📢 <span>${cfg.announce}</span></div>` : '';
+
   app.innerHTML = `
-    <div class="hdr"><div class="ci"><div class="cn">${p.flag} ${p.nameFa}</div><div class="sub">${myCount} کشور · قدرت ${armyPow(p)}</div></div><div class="day">📅 روز ${state.currentDay}</div></div>
+    <div class="hdr"><div class="ci"><div class="cn">${p.flag} ${p.nameFa} ${vipBadge} ${verBadge}</div><div class="sub">${myCount} کشور · قدرت ${armyPow(p)}</div></div>${crownBtn}<div class="day">📅 روز ${state.currentDay}</div></div>
+    ${announceBar}
     <div class="res-row">
       <div class="res-item">💰 <b>${fmt(p.resources.money)}</b></div>
       <div class="res-item">🌾 <b>${fmt(p.resources.food)}</b></div>
       <div class="res-item">⛽ <b>${fmt(p.resources.oil)}</b></div>
       <div class="res-item">🔩 <b>${fmt(p.resources.steel)}</b></div>
     </div>
-    ${main}
-    ${renderNav()}
+    ${main}${renderNav()}
   `;
-  if (state.view === 'world') {
-    setTimeout(() => {
-      const gl = document.getElementById('gl'); if (gl) gl.style.display = 'none';
-      setupGlobe(); renderInfoPanel();
-    }, 80);
-  }
+  if (state.view === 'world') setTimeout(() => { const gl = document.getElementById('gl'); if (gl) gl.style.display = 'none'; setupGlobe(); renderInfoPanel(); }, 80);
 };
 
 const renderArmy = () => {
   const p = state.countries[state.playerIso];
-  return `<div class="card"><h3>🎖️ ارتش شما</h3>
+  const mult = myProfile.isPremium ? '×۲ ' : '';
+  return `<div class="card"><h3>🎖️ ارتش شما ${myProfile.isPremium ? '<span class="vip-b">👑 VIP</span>' : ''}</h3>
     <div class="stat-row"><span>پیاده‌نظام</span><span>${fmt(p.army.inf)}</span></div>
     <div class="stat-row"><span>تانک</span><span>${fmt(p.army.tanks)}</span></div>
     <div class="stat-row"><span>جنگنده</span><span>${fmt(p.army.jets)}</span></div>
     <div class="stat-row" style="font-weight:700;color:var(--gold)"><span>قدرت کل</span><span>${armyPow(p)}</span></div>
   </div>
-  <div class="card"><h3>🏭 استخدام</h3>
+  <div class="card"><h3>🏭 استخدام ${mult}</h3>
     <div class="unit-row"><div class="ic">🪖</div><div class="info"><div class="name">پیاده‌نظام (+۵۰)</div><div class="cost">💰 ۵۰۰</div></div><button class="btn btn-sm" onclick="rec('inf')">استخدام</button></div>
     <div class="unit-row"><div class="ic">🚜</div><div class="info"><div class="name">تانک (+۱۰)</div><div class="cost">💰 ۱۰۰۰ · 🔩 ۲۰۰</div></div><button class="btn btn-sm" onclick="rec('tanks')">استخدام</button></div>
     <div class="unit-row"><div class="ic">✈️</div><div class="info"><div class="name">جنگنده (+۵)</div><div class="cost">💰 ۳۰۰۰ · 🔩 ۵۰۰</div></div><button class="btn btn-sm" onclick="rec('jets')">استخدام</button></div>
   </div>`;
 };
-
 window.rec = type => {
   const p = state.countries[state.playerIso];
   const c = {inf: {money: 500, steel: 0, amt: 50}, tanks: {money: 1000, steel: 200, amt: 10}, jets: {money: 3000, steel: 500, amt: 5}}[type];
   if (p.resources.money < c.money) return toast('پول کمه');
   if (p.resources.steel < c.steel) return toast('فولاد کمه');
-  p.resources.money -= c.money; p.resources.steel -= c.steel; p.army[type] += c.amt;
-  toast('✅ اضافه شد'); save(); renderGame();
+  p.resources.money -= c.money; p.resources.steel -= c.steel;
+  p.army[type] += myProfile.isPremium ? c.amt * 2 : c.amt;
+  toast('✅ اضافه شد'); saveGame(); renderGame();
 };
 
 const renderCountry = () => {
@@ -417,68 +500,235 @@ const renderCountry = () => {
     <div class="stat-row"><span>GDP</span><span>$${fmt(p.gdp)}M</span></div>
     <div class="stat-row"><span>ثبات</span><span>۷۰٪</span></div>
   </div>
-  <div class="card"><h3>⏩ کنترل زمان</h3>
-    <button class="btn btn-secondary btn-full" onclick="skipDay()">رد کردن یک روز (تست)</button>
-    <div style="color:var(--muted);font-size:11px;margin-top:8px;line-height:1.6">در حالت واقعی، هر ۲۴ ساعت یک روز می‌گذرد. این دکمه فقط برای تست سریع است.</div>
-  </div>`;
+  <div class="card"><h3>⏩ کنترل زمان</h3><button class="btn btn-secondary btn-full" onclick="skipDay()">رد کردن یک روز</button></div>`;
 };
-
-window.skipDay = () => { tickDay(); save(); renderGame(); toast('📅 روز بعد'); };
+window.skipDay = () => { tickDay(); saveGame(); renderGame(); toast('📅 روز بعد'); };
 
 const renderDiplomacy = () => {
   const p = state.countries[state.playerIso];
   const nbs = Object.values(state.countries).filter(c => c.iso !== p.iso && haversine(p.lat, p.lng, c.lat, c.lng) < NEIGHBOR_KM).sort((a, b) => haversine(p.lat, p.lng, a.lat, a.lng) - haversine(p.lat, p.lng, b.lat, b.lng));
   return `<div class="card"><h3>🤝 همسایگان</h3>
     ${nbs.length === 0 ? '<div style="color:var(--muted);font-size:12px">همسایه‌ای نیست</div>' :
-      nbs.slice(0, 30).map(n => `<div class="unit-row">
-        <div class="ic">${n.flag}</div>
-        <div class="info"><div class="name">${n.nameFa}</div><div class="cost">${Math.floor(haversine(p.lat, p.lng, n.lat, n.lng))} کیلومتر · قدرت ${armyPow(n)}</div></div>
-        ${n.owner !== 'player' ? `<button class="btn btn-sm btn-danger" onclick="playerAttack('${n.iso}')">حمله</button>` : '<span style="color:var(--gold);font-size:11px">مال شما</span>'}
-      </div>`).join('')}
+      nbs.slice(0, 30).map(n => `<div class="unit-row"><div class="ic">${n.flag}</div><div class="info"><div class="name">${n.nameFa}</div><div class="cost">${Math.floor(haversine(p.lat, p.lng, n.lat, n.lng))} کیلومتر · قدرت ${armyPow(n)}</div></div>${n.owner !== 'player' ? `<button class="btn btn-sm btn-danger" onclick="playerAttack('${n.iso}')">حمله</button>` : '<span style="color:var(--gold);font-size:11px">مال شما</span>'}</div>`).join('')}
   </div>`;
 };
 
 const renderNews = () => `<div class="card"><h3>📰 اخبار</h3>${state.news.slice(0, 50).map(n => `<div class="news-item ${n.type}"><div class="d">📅 روز ${n.day}</div><div>${n.text}</div></div>`).join('')}</div>`;
 
-const renderSettings = () => `<div class="card"><h3>⚙️ تنظیمات</h3>
-    <div class="stat-row"><span>سرعت بازی</span><span>هر ۲۴ ساعت</span></div>
-    <div class="stat-row"><span>تعداد کشورها</span><span>${Object.keys(state.countries).length}</span></div>
-    <div class="stat-row"><span>ذخیره خودکار</span><span style="color:var(--green)">فعال</span></div>
+const renderSettings = () => `
+  <div class="card"><h3>👤 پروفایل</h3>
+    <div class="stat-row"><span>نام</span><span>${MY_NAME} ${myProfile.isVerified ? '✔️' : ''} ${myProfile.isPremium ? '👑' : ''}</span></div>
+    <div class="stat-row"><span>آیدی</span><span style="direction:ltr;font-size:11px">${MY_ID}</span></div>
+    <div class="stat-row"><span>وضعیت</span><span>${myProfile.isPremium ? '👑 ویژه' : 'عادی'}</span></div>
+    ${myProfile.isPremium ? `<button class="btn btn-green btn-full" style="margin-top:8px" onclick="openSubscription()">✨ مزایای VIP فعال است</button>` : `<button class="btn btn-full" style="margin-top:8px" onclick="openSubscription()">👑 خرید VIP (${fmt(cfg.price)} تومان)</button>`}
   </div>
-  <div class="card"><h3>🎮 بازی</h3>
-    <button class="btn btn-secondary btn-full" onclick="restart()" style="margin-bottom:8px">🔄 شروع مجدد</button>
-  </div>`;
-
-window.restart = () => { if (!confirm('بازی ریست شود؟')) return; try { localStorage.removeItem(SK); } catch(e) {} state = null; if (world) { world._destructor && world._destructor(); world = null; } document.getElementById('app').innerHTML = ''; renderSelect(); };
-window.closeIP = () => { state.selected = null; updateGlobe(); renderInfoPanel(); };
+  ${!cfg.ownerTgId && MY_ID !== 'local' ? `<div class="card" style="border-color:var(--gold)"><h3>👑 ثبت مالک</h3><p style="font-size:12px;color:var(--muted);margin-bottom:10px;line-height:1.7">اگه شما صاحب بازی هستید، این حساب را به عنوان مالک ثبت کنید.</p><button class="btn btn-full" onclick="becomeOwner()">👑 ثبت این حساب به عنوان مالک</button></div>` : ''}
+  ${isOwner() ? `<div class="card" style="border-color:var(--gold)"><h3>👑 پنل مدیریت</h3><button class="btn btn-full" onclick="switchV('admin')">ورود به پنل مدیریت</button></div>` : ''}
+  <div class="card"><h3>🎮 بازی</h3><button class="btn btn-secondary btn-full" onclick="restart()">🔄 شروع مجدد</button></div>
+`;
 
 const renderNav = () => {
-  const items = [{id: 'world', icon: '🌍', l: 'جهان'}, {id: 'army', icon: '⚔️', l: 'ارتش'}, {id: 'country', icon: '🏛️', l: 'کشور'}, {id: 'diplomacy', icon: '🤝', l: 'دیپلماسی'}, {id: 'news', icon: '📰', l: 'اخبار'}, {id: 'settings', icon: '⚙️', l: 'تنظیمات'}];
+  const items = [{id:'world',icon:'🌍',l:'جهان'},{id:'army',icon:'⚔️',l:'ارتش'},{id:'country',icon:'🏛️',l:'کشور'},{id:'diplomacy',icon:'🤝',l:'دیپلماسی'},{id:'news',icon:'📰',l:'اخبار'},{id:'settings',icon:'⚙️',l:'تنظیمات'}];
   return `<div class="bnav">${items.map(t => `<button class="nb ${state.view === t.id ? 'active' : ''}" onclick="switchV('${t.id}')"><div class="ic">${t.icon}</div><div>${t.l}</div></button>`).join('')}</div>`;
 };
-window.switchV = v => { state.view = v; save(); renderGame(); };
+window.switchV = v => { state.view = v; saveGame(); renderGame(); };
 window.playerAttack = playerAttack;
+window.closeIP = () => { state.selected = null; updateGlobe(); renderInfoPanel(); };
+window.restart = () => { try { localStorage.removeItem(SK); } catch(e) {} state = null; if (world) { world._destructor && world._destructor(); world = null; } renderGame(); };
+
+window.openSubscription = () => {
+  const priceFmt = cfg.price.toLocaleString('fa-IR');
+  openModal(`
+    <h3>👑 اشتراک ویژه <button class="close" onclick="closeModal()">✕</button></h3>
+    <div style="text-align:center;padding:12px 0"><div style="font-size:48px;margin-bottom:8px">👑</div><div style="font-size:20px;font-weight:800;color:var(--gold)">${priceFmt} تومان</div></div>
+    <div style="background:var(--surface-2);border-radius:10px;padding:10px;margin-bottom:10px">
+      <div style="font-size:13px;font-weight:700;color:var(--gold);margin-bottom:6px">✨ مزایا:</div>
+      <div style="font-size:12px;line-height:1.9">✅ منابع ۲ برابر<br>✅ استخدام ۲ برابر<br>✅ قدرت حمله +۱۵٪<br>✅ نشان VIP<br>✅ پشتیبانی اولویت‌دار</div>
+    </div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:6px">مبلغ را به کارت زیر واریز کنید:</div>
+    <div class="card-box">
+      <div class="card-num" onclick="navigator.clipboard && navigator.clipboard.writeText('${cfg.card}');toast('کپی شد')">${cfg.card}</div>
+      <div style="font-size:13px;margin-top:6px">به نام: <b>${cfg.cardOwner}</b></div>
+    </div>
+    <button class="btn btn-green btn-full" onclick="submitPayment()" style="margin-top:12px">✅ واریز کردم</button>
+    <div style="font-size:11px;color:var(--muted);margin-top:8px;text-align:center">حداکثر تا ۱۲ ساعت فعال می‌شود</div>
+  `);
+};
+
+window.submitPayment = async () => {
+  if (!sbReady()) {
+    paymentsCache.push({tg_id: MY_ID, name: MY_NAME, amount: cfg.price, status: 'pending', created_at: new Date().toISOString()});
+    toast('✅ درخواست ثبت شد');
+    closeModal();
+    return;
+  }
+  const ok = await sbUpsert('ww_payments', {tg_id: MY_ID, name: MY_NAME, username: MY_USERNAME, amount: cfg.price, status: 'pending', created_at: new Date().toISOString()});
+  toast(ok ? '✅ درخواست ثبت شد' : 'خطا در ثبت');
+  if (ok) closeModal();
+};
+
+window.becomeOwner = async () => {
+  cfg.ownerTgId = MY_ID;
+  saveCfg();
+  await saveGlobalCfg();
+  toast('👑 شما مالک بازی هستید!');
+  renderGame();
+};
+
+const renderAdmin = () => {
+  if (!isOwner()) {
+    return `<div class="hdr"><button class="tb-btn" onclick="switchV('settings')">←</button><div class="ci"><div class="cn">⛔ دسترسی محدود</div></div></div><div class="panel"><div class="card"><p style="text-align:center;color:var(--muted);padding:20px">فقط مالک بازی دسترسی دارد</p></div></div>`;
+  }
+  const tabs = [{id: 'god', l: '⚡ کنترل'}, {id: 'users', l: '👥 کاربران'}, {id: 'payments', l: '💰 اشتراک‌ها'}, {id: 'config', l: '⚙️ تنظیمات'}, {id: 'server', l: '🌐 سرور'}];
+  let body = '';
+  if (adminTab === 'god') body = renderAdminGod();
+  else if (adminTab === 'users') body = renderAdminUsers();
+  else if (adminTab === 'payments') body = renderAdminPayments();
+  else if (adminTab === 'config') body = renderAdminConfig();
+  else if (adminTab === 'server') body = renderAdminServer();
+  return `<div class="hdr"><button class="tb-btn" onclick="switchV('world')">←</button><div class="ci"><div class="cn">👑 پنل مدیریت</div><div class="sub">${MY_NAME} · ${MY_ID}</div></div></div><div class="panel"><div class="admin-tabs">${tabs.map(t => `<button class="admin-tab ${adminTab === t.id ? 'active' : ''}" onclick="setAdminTab('${t.id}')">${t.l}</button>`).join('')}</div>${body}</div>`;
+};
+window.setAdminTab = t => { adminTab = t; if (t === 'users' || t === 'payments') loadAdminData(); renderGame(); };
+
+const renderAdminGod = () => {
+  const p = state.countries[state.playerIso];
+  return `<div class="card"><h3>📊 آمار</h3>
+    <div class="stat-row"><span>کشور شما</span><span>${p.flag} ${p.nameFa}</span></div>
+    <div class="stat-row"><span>قدرت</span><span style="color:var(--gold)">${armyPow(p)}</span></div>
+    <div class="stat-row"><span>کشورهای فتح‌شده</span><span>${Object.values(state.countries).filter(c => c.owner === 'player').length}</span></div>
+    <div class="stat-row"><span>روز</span><span>${state.currentDay}</span></div>
+  </div>
+  <div class="card"><h3>💰 منابع</h3>
+    <button class="btn btn-full" onclick="adminAddMoney()" style="margin-bottom:6px">+۱۰۰,۰۰۰ پول</button>
+    <button class="btn btn-full" onclick="adminAddRes()" style="margin-bottom:6px">+۱۰,۰۰۰ همه منابع</button>
+    <button class="btn btn-full" onclick="adminZeroRes()">صفر کردن منابع</button>
+  </div>
+  <div class="card"><h3>⚔️ ارتش</h3>
+    <button class="btn btn-full" onclick="adminAddArmy()" style="margin-bottom:6px">+۱۰,۰۰۰ پیاده · +۱,۰۰۰ تانک · +۵۰۰ جنگنده</button>
+    <button class="btn btn-danger btn-full" onclick="adminZeroArmy()">صفر کردن ارتش</button>
+  </div>
+  <div class="card"><h3>🌍 نقشه</h3>
+    <button class="btn btn-green btn-full" onclick="adminConquerAll()" style="margin-bottom:6px">🏆 فتح کل جهان</button>
+    <button class="btn btn-secondary btn-full" onclick="adminResetMap()">🔄 ریست نقشه</button>
+  </div>
+  <div class="card"><h3>📅 زمان</h3>
+    <button class="btn btn-secondary btn-full" onclick="adminSkipDay()">رد کردن ۱ روز</button>
+    <button class="btn btn-secondary btn-full" onclick="adminSkip10()" style="margin-top:6px">رد کردن ۱۰ روز</button>
+  </div>`;
+};
+window.adminAddMoney = () => { state.countries[state.playerIso].resources.money += 100000; saveGame(); renderGame(); toast('+۱۰۰,۰۰۰ پول'); };
+window.adminAddRes = () => { const r = state.countries[state.playerIso].resources; for (const k in r) r[k] += 10000; saveGame(); renderGame(); toast('+۱۰,۰۰۰ همه'); };
+window.adminZeroRes = () => { const r = state.countries[state.playerIso].resources; for (const k in r) r[k] = 0; saveGame(); renderGame(); toast('منابع صفر'); };
+window.adminAddArmy = () => { const a = state.countries[state.playerIso].army; a.inf += 10000; a.tanks += 1000; a.jets += 500; saveGame(); renderGame(); toast('+ارتش'); };
+window.adminZeroArmy = () => { const a = state.countries[state.playerIso].army; a.inf = 0; a.tanks = 0; a.jets = 0; saveGame(); renderGame(); toast('ارتش صفر'); };
+window.adminConquerAll = () => { Object.values(state.countries).forEach(c => { c.owner = 'player'; c.army = {inf: 0, tanks: 0, jets: 0}; }); addNews('👑 مالک جهان را فتح کرد!', 'war'); saveGame(); renderGame(); toast('🏆 فتح شد'); };
+window.adminResetMap = () => { const orig = state.playerIso; initGame(orig); renderGame(); toast('نقشه ریست شد'); };
+window.adminSkipDay = () => { tickDay(); saveGame(); renderGame(); toast('📅 روز بعد'); };
+window.adminSkip10 = () => { for (let i = 0; i < 10; i++) tickDay(); saveGame(); renderGame(); toast('📅 ۱۰ روز'); };
+
+const loadAdminData = async () => {
+  if (sbReady()) {
+    usersCache = await sbGet('ww_users', '?order=last_seen.desc');
+    paymentsCache = await sbGet('ww_payments', '?status=eq.pending&order=created_at.desc');
+  } else {
+    usersCache = [{tg_id: MY_ID, name: MY_NAME, username: MY_USERNAME, is_premium: myProfile.isPremium, is_verified: myProfile.isVerified, is_banned: myProfile.isBanned, country: myProfile.country, last_seen: new Date().toISOString()}];
+  }
+  renderGame();
+};
+
+const renderAdminUsers = () => {
+  if (!sbReady()) {
+    return `<div class="card" style="border-color:var(--warning)"><h3>⚠️ حالت محلی</h3><p style="font-size:12px;color:var(--muted);line-height:1.7">برای مدیریت کاربران واقعی، به Supabase وصل شو (تب سرور).</p></div>
+    <div class="card"><h3>👤 خودت</h3><div class="user-item"><div class="u-head"><div class="u-name">${MY_NAME} ${myProfile.isVerified ? '✔️' : ''} ${myProfile.isPremium ? '👑' : ''}</div></div><div class="u-id">${MY_ID}</div><div class="u-actions"><button class="btn btn-sm ${myProfile.isVerified ? 'btn-danger' : 'btn-green'}" onclick="toggleMyVerify()">${myProfile.isVerified ? 'حذف تیک' : 'تیک آبی'}</button><button class="btn btn-sm ${myProfile.isPremium ? 'btn-danger' : 'btn-green'}" onclick="toggleMyPremium()">${myProfile.isPremium ? 'حذف VIP' : 'VIP'}</button></div></div></div>`;
+  }
+  if (!usersCache.length) return `<div class="card"><p style="text-align:center;color:var(--muted);padding:20px">در حال بارگذاری...</p></div>`;
+  return `<div class="card"><h3>👥 کاربران (${usersCache.length})</h3>${usersCache.map(u => {
+    const badges = [];
+    if (u.is_premium) badges.push('<span class="badge-vip">👑 VIP</span>');
+    if (u.is_verified) badges.push('<span class="badge-active">✔️</span>');
+    if (u.is_banned) badges.push('<span class="badge-banned">🚫</span>');
+    return `<div class="user-item"><div class="u-head"><div class="u-name">${u.name || '?'} ${badges.join(' ')}</div></div><div class="u-id">${u.tg_id}${u.username ? ' · @' + u.username : ''}${u.country ? ' · ' + u.country : ''}</div><div class="u-actions"><button class="btn btn-sm ${u.is_premium ? 'btn-danger' : 'btn-green'}" onclick="adminTogglePremium('${u.tg_id}')">${u.is_premium ? 'حذف VIP' : 'VIP'}</button><button class="btn btn-sm ${u.is_verified ? 'btn-danger' : 'btn-green'}" onclick="adminToggleVerified('${u.tg_id}')">${u.is_verified ? 'حذف تیک' : 'تیک'}</button><button class="btn btn-sm ${u.is_banned ? 'btn-green' : 'btn-danger'}" onclick="adminToggleBan('${u.tg_id}')">${u.is_banned ? 'رفع تعلیق' : 'تعلیق'}</button></div></div>`;
+  }).join('')}</div>`;
+};
+window.toggleMyVerify = () => { myProfile.isVerified = !myProfile.isVerified; saveProfile(); syncMe(); renderGame(); toast(myProfile.isVerified ? '✔️ تیک داده شد' : 'حذف شد'); };
+window.toggleMyPremium = () => { myProfile.isPremium = !myProfile.isPremium; saveProfile(); syncMe(); renderGame(); toast(myProfile.isPremium ? '👑 VIP فعال' : 'غیرفعال'); };
+window.adminTogglePremium = async id => { const u = usersCache.find(x => String(x.tg_id) === String(id)); if (!u) return; const nv = !u.is_premium; await sbPatch('ww_users', `?tg_id=eq.${id}`, {is_premium: nv}); u.is_premium = nv; if (String(id) === MY_ID) { myProfile.isPremium = nv; saveProfile(); } renderGame(); toast(nv ? '👑 VIP' : 'حذف VIP'); };
+window.adminToggleVerified = async id => { const u = usersCache.find(x => String(x.tg_id) === String(id)); if (!u) return; const nv = !u.is_verified; await sbPatch('ww_users', `?tg_id=eq.${id}`, {is_verified: nv}); u.is_verified = nv; if (String(id) === MY_ID) { myProfile.isVerified = nv; saveProfile(); } renderGame(); toast(nv ? '✔️ تیک' : 'حذف'); };
+window.adminToggleBan = async id => { const u = usersCache.find(x => String(x.tg_id) === String(id)); if (!u) return; const nv = !u.is_banned; await sbPatch('ww_users', `?tg_id=eq.${id}`, {is_banned: nv}); u.is_banned = nv; if (String(id) === MY_ID) { myProfile.isBanned = nv; saveProfile(); } renderGame(); toast(nv ? '🚫 تعلیق' : '✅ رفع'); };
+
+const renderAdminPayments = () => {
+  if (!sbReady()) {
+    return `<div class="card" style="border-color:var(--warning)"><h3>⚠️ حالت محلی</h3><p style="font-size:12px;color:var(--muted);line-height:1.7">برای دریافت درخواست‌های واریز واقعی، به Supabase وصل شو.</p></div>
+    ${paymentsCache.map((p, i) => `<div class="card"><div class="user-item"><div class="u-head"><div class="u-name">${p.name || 'کاربر'}</div><span class="badge-pending">در انتظار</span></div><div class="u-id">${p.tg_id}</div><div style="font-size:12px;margin-top:6px">مبلغ: <b style="color:var(--gold)">${fmt(p.amount)} تومان</b></div><div class="u-actions"><button class="btn btn-sm btn-green" onclick="adminApproveLocal(${i})">✅ تأیید</button><button class="btn btn-sm btn-danger" onclick="adminRejectLocal(${i})">رد</button></div></div></div>`).join('')}`;
+  }
+  if (!paymentsCache.length) return `<div class="card"><p style="text-align:center;color:var(--muted);padding:20px">درخواستی نیست</p></div>`;
+  return `<div class="card"><h3>💰 درخواست‌ها (${paymentsCache.length})</h3>${paymentsCache.map(p => `<div class="user-item"><div class="u-head"><div class="u-name">${p.name || '?'}</div><span class="badge-pending">در انتظار</span></div><div class="u-id">${p.tg_id}${p.username ? ' · @' + p.username : ''}</div><div style="font-size:12px;margin-top:6px">مبلغ: <b style="color:var(--gold)">${fmt(p.amount)} تومان</b></div><div class="u-actions"><button class="btn btn-sm btn-green" onclick="adminApprovePay('${p.id || p.tg_id}','${p.tg_id}')">✅ تأیید</button><button class="btn btn-sm btn-danger" onclick="adminRejectPay('${p.id || p.tg_id}')">❌ رد</button></div></div>`).join('')}</div>`;
+};
+window.adminApproveLocal = i => { const p = paymentsCache[i]; paymentsCache.splice(i, 1); if (p.tg_id === MY_ID) { myProfile.isPremium = true; saveProfile(); } renderGame(); toast('👑 فعال شد'); };
+window.adminRejectLocal = i => { paymentsCache.splice(i, 1); renderGame(); toast('رد شد'); };
+window.adminApprovePay = async (id, tgId) => { await sbPatch('ww_payments', `?id=eq.${id}`, {status: 'approved'}); await sbPatch('ww_users', `?tg_id=eq.${tgId}`, {is_premium: true}); paymentsCache = paymentsCache.filter(p => String(p.id || p.tg_id) !== String(id)); if (String(tgId) === MY_ID) { myProfile.isPremium = true; saveProfile(); } renderGame(); toast('✅ فعال شد'); };
+window.adminRejectPay = async id => { await sbPatch('ww_payments', `?id=eq.${id}`, {status: 'rejected'}); paymentsCache = paymentsCache.filter(p => String(p.id || p.tg_id) !== String(id)); renderGame(); toast('رد شد'); };
+
+const renderAdminConfig = () => `<div class="card"><h3>💰 فروشگاه</h3>
+  <label class="lbl">قیمت (تومان)</label><input class="inp" id="cf-price" type="number" value="${cfg.price}">
+  <label class="lbl">شماره کارت</label><input class="inp" id="cf-card" value="${cfg.card}" style="direction:ltr">
+  <label class="lbl">نام صاحب کارت</label><input class="inp" id="cf-owner" value="${cfg.cardOwner}">
+</div>
+<div class="card"><h3>📢 اعلان سراسری</h3><label class="lbl">پیام بالای صفحه</label><textarea class="inp" id="cf-ann" rows="3">${cfg.announce}</textarea></div>
+<button class="btn btn-green btn-full" onclick="saveAdminConfig()">💾 ذخیره</button>`;
+window.saveAdminConfig = async () => {
+  cfg.price = parseInt(document.getElementById('cf-price').value) || 199000;
+  cfg.card = document.getElementById('cf-card').value.trim();
+  cfg.cardOwner = document.getElementById('cf-owner').value.trim();
+  cfg.announce = document.getElementById('cf-ann').value.trim();
+  saveCfg();
+  await saveGlobalCfg();
+  renderGame(); toast('✅ ذخیره شد');
+};
+
+const renderAdminServer = () => `<div class="card"><h3>🌐 Supabase</h3>
+  <p style="font-size:12px;color:var(--muted);line-height:1.7;margin-bottom:10px">برای مدیریت همه کاربران، به Supabase وصل شو.</p>
+  <label class="lbl">URL</label><input class="inp" id="sb-url" value="${cfg.sbUrl}" placeholder="https://xxx.supabase.co" style="direction:ltr">
+  <label class="lbl">Anon Key</label><input class="inp" id="sb-key" value="${cfg.sbKey}" placeholder="eyJhbGci..." style="direction:ltr" type="password">
+  <button class="btn btn-green btn-full" onclick="saveSupabase()">💾 ذخیره و اتصال</button>
+  <button class="btn btn-secondary btn-full" onclick="testSupabase()" style="margin-top:6px">🔌 تست</button>
+</div>
+<div class="card"><h3>📋 راهنما</h3>
+  <div style="font-size:11px;color:var(--muted);line-height:1.9;direction:ltr;text-align:left;background:var(--surface-2);padding:10px;border-radius:8px;font-family:monospace">
+    CREATE TABLE ww_users (tg_id TEXT PRIMARY KEY, name TEXT, username TEXT, is_premium BOOLEAN DEFAULT false, is_verified BOOLEAN DEFAULT false, is_banned BOOLEAN DEFAULT false, country TEXT, last_seen TIMESTAMPTZ);<br><br>
+    CREATE TABLE ww_payments (id BIGSERIAL PRIMARY KEY, tg_id TEXT, name TEXT, username TEXT, amount INT, status TEXT DEFAULT 'pending', created_at TIMESTAMPTZ DEFAULT now());<br><br>
+    CREATE TABLE ww_config (id INT PRIMARY KEY, price INT, card TEXT, card_owner TEXT, announce TEXT, owner_tg_id TEXT);
+  </div>
+  <p style="font-size:11px;color:var(--muted);margin-top:8px;line-height:1.7">این SQL رو در Supabase → SQL Editor اجرا کن. RLS رو برای هر سه جدول فعال کن و Policy "Allow all" بذار.</p>
+</div>`;
+window.saveSupabase = async () => {
+  cfg.sbUrl = document.getElementById('sb-url').value.trim().replace(/\/$/, '');
+  cfg.sbKey = document.getElementById('sb-key').value.trim();
+  saveCfg();
+  if (sbReady()) { await saveGlobalCfg(); await syncMe(); toast('✅ متصل شد'); renderGame(); }
+  else toast('اطلاعات نامعتبر');
+};
+window.testSupabase = async () => { if (!sbReady()) return toast('URL و Key را وارد کن'); const r = await sbGet('ww_config', '?id=eq.1'); toast('✅ اتصال موفق'); };
 
 // ============ BOOT ============
 (async () => {
   const app = document.getElementById('app');
-  app.innerHTML = `<div style="height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0A1628;color:#D4AF37;padding:20px;text-align:center">
-    <div style="font-size:64px;margin-bottom:16px">🌍</div>
-    <div style="font-size:20px;font-weight:900;letter-spacing:2px">WORLD WAR PRIME</div>
-    <div style="font-size:12px;color:#8A9BB0;margin-top:8px">در حال بارگذاری نقشه...</div>
-    <div class="spin" style="margin-top:20px"></div>
-  </div>`;
-  try {
-    const r = await fetch(GEO_URL);
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    geoData = await r.json();
-  } catch(e) {
-    app.innerHTML = `<div style="padding:20px;color:#DC2626;text-align:center;font-family:Tahoma">خطا در بارگذاری نقشه: ${e.message}<br><br>اینترنت خود را بررسی کنید</div>`;
+  app.innerHTML = `<div style="height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0A1628;color:#D4AF37;padding:20px;text-align:center"><div style="font-size:64px;margin-bottom:16px">🌍</div><div style="font-size:20px;font-weight:900;letter-spacing:2px">WORLD WAR PRIME</div><div style="font-size:12px;color:#8A9BB0;margin-top:8px">در حال بارگذاری نقشه...</div><div class="spin" style="margin-top:20px"></div></div>`;
+  loadCfg();
+  loadProfile();
+  for (const u of GEO_URLS) {
+    try { const r = await fetch(u); if (r.ok) { geoData = await r.json(); break; } } catch(e) {}
+  }
+  if (!geoData) {
+    app.innerHTML = `<div style="padding:20px;color:#DC2626;text-align:center;font-family:Tahoma">خطا در بارگذاری نقشه<br><br>لطفاً VPN روشن کنید و صفحه را رفرش کنید</div>`;
     return;
   }
-  const saved = await load();
+  await loadGlobalCfg();
+  await syncMe();
+  if (myProfile.isBanned) { renderGame(); return; }
+  const saved = await loadGame();
   if (saved) { state = saved; if (!state.view) state.view = 'world'; applyTimePassed(); renderGame(); }
-  else renderSelect();
+  else renderGame();
 })();
 </script>
 </body>

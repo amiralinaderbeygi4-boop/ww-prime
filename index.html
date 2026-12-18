@@ -218,41 +218,79 @@ const loadPayments=()=>{try{const r=localStorage.getItem(SK_PAY);if(r)paymentsCa
 const getLocalLocks=()=>{try{return JSON.parse(localStorage.getItem(SK_LOCAL_LOCK)||'{}');}catch(e){return{};}};
 const setLocalLock=iso=>{try{const l=getLocalLocks();l[iso]=MY_ID;localStorage.setItem(SK_LOCAL_LOCK,JSON.stringify(l));}catch(e){}};
 
-// ============ Worker API (با فالبک آفلاین) ============
-const fetchTakenCountries=async()=>{
-  const local=getLocalLocks();
-  const localList=Object.keys(local);
-  try{
-    const r=await fetch(`${API_BASE}/countries`,{cache:'no-store'});
-    if(!r.ok)throw new Error('HTTP '+r.status);
-    const data=await r.json();
-    serverOnline=true;
-    const serverList=(data.countries||[]).map(c=>c.iso);
-    return Array.from(new Set([...serverList,...localList]));
-  }catch(e){
-    serverOnline=false;
-    return localList;
+
+// ============ Worker API ============
+const fetchTakenCountries = async () => {
+  try {
+    const r = await fetch(`${API_BASE}/countries`, {
+      cache: 'no-store'
+    });
+
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+
+    const data = await r.json();
+
+    if (!data.ok || !Array.isArray(data.countries)) {
+      throw new Error('Invalid server response');
+    }
+
+    serverOnline = true;
+
+    return data.countries
+      .map(c => String(c.iso || '').toUpperCase())
+      .filter(iso => /^[A-Z]{2}$/.test(iso));
+
+  } catch (e) {
+    serverOnline = false;
+    console.error('Fetch countries failed:', e);
+    toast('اتصال به سرور برقرار نیست!');
+    return [];
   }
 };
 
-const claimCountry=async iso=>{
-  const local=getLocalLocks();
-  if(local[iso] && local[iso]!==MY_ID)return false;
-  try{
-    const r=await fetch(`${API_BASE}/claim`,{
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({iso,owner_id:MY_ID,owner_name:MY_NAME})
+const claimCountry = async iso2 => {
+  if (!/^[A-Z]{2}$/.test(iso2)) {
+    toast('کد کشور نامعتبر است!');
+    return false;
+  }
+
+  if (!serverOnline) {
+    toast('سرور در دسترس نیست؛ انتخاب کشور امکان‌پذیر نیست.');
+    return false;
+  }
+
+  try {
+    const r = await fetch(`${API_BASE}/claim`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        iso: iso2,
+        owner_id: MY_ID,
+        owner_name: MY_NAME
+      })
     });
-    if(r.status===409){toast('این کشور قبلاً گرفته شده!');return false;}
-    if(!r.ok)throw new Error('HTTP '+r.status);
-    serverOnline=true;
-    setLocalLock(iso);
+
+    const data = await r.json();
+
+    if (r.status === 409) {
+      toast('این کشور قبلاً توسط بازیکن دیگری گرفته شده!');
+      return false;
+    }
+
+    if (!r.ok || !data.ok || !data.claimed) {
+      throw new Error(data.error || 'Claim failed');
+    }
+
+    serverOnline = true;
     return true;
-  }catch(e){
-    serverOnline=false;
-    setLocalLock(iso);
-    return true;
+
+  } catch (e) {
+    serverOnline = false;
+    console.error('Claim country failed:', e);
+    toast('خطا در اتصال به سرور؛ کشور انتخاب نشد.');
+    return false;
   }
 };
 

@@ -549,6 +549,7 @@ const renderInfoPanel=()=>{
 };
 
 
+
 // ============ Country Select ============
 const renderSelect = async () => {
   const old = document.getElementById('selScreen');
@@ -557,19 +558,57 @@ const renderSelect = async () => {
   const scr = document.createElement('div');
   scr.className = 'sel-screen';
   scr.id = 'selScreen';
-  scr.innerHTML = `<div class="sel-hdr"><h1>🌍 انتخاب کشور</h1><p>در حال بارگذاری...</p></div>`;
+
+  scr.innerHTML = `
+    <div class="sel-hdr">
+      <h1>🌍 انتخاب کشور</h1>
+      <p>در حال اتصال به سرور...</p>
+    </div>
+  `;
+
   document.body.appendChild(scr);
 
+  // دریافت کشورهای تصاحب‌شده از سرور
   takenCountries = await fetchTakenCountries();
 
+  // اگر سرور در دسترس نباشد، انتخاب کشور متوقف شود
+  if (!serverOnline) {
+    scr.innerHTML = `
+      <div class="sel-hdr">
+        <h1>🌍 انتخاب کشور</h1>
+        <p style="color:var(--warning)">
+          ⚠️ اتصال به سرور برقرار نشد.
+        </p>
+        <p>لطفاً اتصال اینترنت را بررسی و دوباره تلاش کنید.</p>
+        <button onclick="renderSelect()">تلاش مجدد</button>
+      </div>
+    `;
+    return;
+  }
+
   const all = geoData.features.map(f => {
-    const p = f.properties;
+    const p = f.properties || {};
 
-    const iso = p.ISO_A3 || p.iso_a3 || p.ISO_A3_EH;
-    const iso2 = (p.ISO_A2 || p.iso_a2 || p.ISO_A2_EH || '').toUpperCase();
+    // کد سه‌حرفی برای منطق داخلی بازی
+    const iso = [
+      p.ISO_A3,
+      p.iso_a3,
+      p.ISO_A3_EH
+    ].map(v => String(v || '').toUpperCase())
+     .find(v => /^[A-Z]{3}$/.test(v));
 
-    if (!iso || iso === '-99') return null;
-    if (!/^[A-Z]{2}$/.test(iso2)) return null;
+    // کد دوحرفی برای ارتباط با سرور
+    const iso2 = [
+      p.ISO_A2,
+      p.iso_a2,
+      p.ISO_A2_EH,
+      p.iso_a2_eh
+    ].map(v => String(v || '').toUpperCase())
+     .find(v => /^[A-Z]{2}$/.test(v));
+
+    if (!iso || !iso2) return null;
+
+    // حذف کشورهایی که قبلاً تصاحب شده‌اند
     if (takenCountries.includes(iso2)) return null;
 
     return {
@@ -578,46 +617,65 @@ const renderSelect = async () => {
       name: getFaName(iso2, p.NAME || p.name || iso),
       flag: flagFromIso2(iso2),
       gdp: p.GDP_MD || 1000,
-      pop: p.POP_EST || 1e6
+      pop: p.POP_EST || 1000000
     };
   }).filter(Boolean).sort((a, b) => b.gdp - a.gdp);
-
-  const warn = serverOnline
-    ? ''
-    : '<div style="color:var(--warning);font-size:11px;margin-top:4px">⚠️ اتصال به سرور برقرار نیست؛ انتخاب کشور امکان‌پذیر نیست.</div>';
 
   scr.innerHTML = `
     <div class="sel-hdr">
       <h1>🌍 انتخاب کشور</h1>
-      <p>${all.length} کشور آزاد · ${takenCountries.length} گرفته‌شده</p>
-      ${warn}
+      <p>
+        ${all.length} کشور آزاد ·
+        ${takenCountries.length} کشور تصاحب‌شده
+      </p>
     </div>
+
     <div class="sel-search">
-      <input id="selS" placeholder="جستجو..." oninput="filterSel(this.value)">
+      <input
+        id="selS"
+        placeholder="جستجوی کشور..."
+        oninput="filterSel(this.value)"
+      >
     </div>
+
     <div class="sel-list" id="selL">
       ${all.map(c => `
-        <div class="sel-item" data-n="${c.name}" onclick="pickC('${c.iso}','${c.iso2}')">
+        <div
+          class="sel-item"
+          data-n="${c.name}"
+          onclick="pickC('${c.iso}','${c.iso2}')"
+        >
           <div class="f">${c.flag}</div>
           <div class="i">
             <div class="n">${c.name}</div>
-            <div class="m">💰 $${fmt(c.gdp)}M · 👥 ${fmt(c.pop)}</div>
+            <div class="m">
+              💰 $${fmt(c.gdp)}M · 👥 ${fmt(c.pop)}
+            </div>
           </div>
         </div>
       `).join('')}
     </div>
   `;
+
+  if (all.length === 0) {
+    document.getElementById('selL').innerHTML =
+      '<p style="text-align:center;padding:20px">کشور آزادی برای انتخاب وجود ندارد.</p>';
+  }
 };
 
 window.filterSel = q => {
   q = q.trim().toLowerCase();
+
   document.querySelectorAll('.sel-item').forEach(e => {
-    e.style.display = !q || e.dataset.n.toLowerCase().includes(q) ? '' : 'none';
+    e.style.display =
+      !q || e.dataset.n.toLowerCase().includes(q)
+        ? ''
+        : 'none';
   });
 };
 
 window.pickC = async (iso, iso2) => {
-  if (!iso || !iso2 || !/^[A-Z]{2}$/.test(iso2)) {
+  if (!iso || !/^[A-Z]{2}$/.test(iso2 || '')) {
     alert('کد کشور معتبر نیست.');
     return;
   }
@@ -630,6 +688,8 @@ window.pickC = async (iso, iso2) => {
   }
 
   document.getElementById('selScreen')?.remove();
+
+  // استفاده از کد سه‌حرفی در منطق داخلی بازی
   initGame(iso);
   renderGame();
 };

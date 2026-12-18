@@ -108,10 +108,17 @@ input,textarea,select{font-family:inherit;font-size:inherit;color:inherit;outlin
 .badge-vip{background:linear-gradient(135deg,#FFD700,#FFA500);color:#5A3E00;padding:2px 8px;border-radius:6px;font-size:10px;font-weight:900}
 .card-box{background:var(--surface-2);border:1px solid var(--gold);border-radius:10px;padding:12px;text-align:center;margin:8px 0}
 .card-num{font-size:18px;font-weight:800;letter-spacing:2px;color:var(--gold);direction:ltr;font-family:monospace;user-select:all}
-.banned-screen{padding:40px 20px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;background:linear-gradient(180deg,var(--bg),#0F1E3D)}
 .tb-btn{width:36px;height:36px;border-radius:50%;background:var(--surface-2);display:flex;align-items:center;justify-content:center;font-size:16px;color:var(--text)}
-.weather-mark{font-size:26px;text-shadow:0 0 12px rgba(0,0,0,.95),0 2px 4px rgba(0,0,0,.9);pointer-events:none;user-select:none;filter:drop-shadow(0 0 6px rgba(212,175,55,.5));animation:floatW 3s ease-in-out infinite}
-@keyframes floatW{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.cpdot{width:14px;height:14px;border-radius:50%;background:rgba(220,38,38,.95);border:2px solid #fff;box-shadow:0 0 10px rgba(220,38,38,.7);animation:cpdotPulse 2.2s ease-in-out infinite;pointer-events:none}
+@keyframes cpdotPulse{0%,100%{opacity:.35;transform:scale(.85)}50%{opacity:1;transform:scale(1.15)}}
+.wcloud{font-size:38px;opacity:0.75;filter:drop-shadow(0 3px 8px rgba(0,0,0,.4));pointer-events:none;animation:wcloudFloat 6s ease-in-out infinite}
+@keyframes wcloudFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.auth-screen{height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:24px;background:linear-gradient(180deg,#0A1628,#0F1E3D);overflow-y:auto}
+.auth-box{width:100%;max-width:420px}
+.auth-tabs{display:flex;gap:6px;margin-bottom:20px}
+.auth-tab{flex:1;padding:12px;text-align:center;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;font-size:14px;font-weight:700;color:var(--muted);cursor:pointer;transition:all .2s}
+.auth-tab.active{background:var(--gold);color:#0A1628;border-color:var(--gold)}
+.auth-err{color:var(--red);font-size:13px;text-align:center;min-height:22px;margin-bottom:10px;font-weight:600}
 </style>
 </head>
 <body>
@@ -121,29 +128,31 @@ input,textarea,select{font-family:inherit;font-size:inherit;color:inherit;outlin
 <script>
 'use strict';
 
-// ============ API (قابل تغییر به دامنه سفارشی) ============
+// ============ API ============
 const API_BASE = 'https://ww-prime-api.amiralinaderbeygi4.workers.dev';
+const OWNER_USER = 'owner';
+const OWNER_PASS = 'amir1390';
+
 // ============ Globals ============
 let tg = null, world = null, geoData = null, state = null;
 let cloudsMesh = null, cloudsInterval = null;
-let cfg = {ownerTgId:'', price:199000, card:'6221061221747423', cardOwner:'امیرعلی نادربیگی', announce:''};
-let myProfile = {id:'local', name:'فرمانده', username:'', isPremium:false, isVerified:false, isBanned:false, country:''};
-let MY_ID='local', MY_NAME='فرمانده', MY_USERNAME='';
+let cfg = {price:199000, card:'6221061221747423', cardOwner:'امیرعلی نادربیگی', announce:''};
+let currentUser = null;
+let myProfile = {isPremium:false, isVerified:false, isBanned:false, country:''};
 let usersCache=[], paymentsCache=[], adminTab='god';
 let showWeather=false, showChokepoints=false;
 let serverOnline=false, takenCountries=[];
+let MY_USERNAME='', MY_TG_ID='', MY_ID='';
+let authScreen='welcome'; // welcome | register | login
 
-const SK='ww_prime_v7';
-const SK_CFG='ww_prime_cfg_v4';
-const SK_USER='ww_prime_user_v4';
-const SK_PAY='ww_prime_pay_v2';
-const SK_LOCAL_LOCK='ww_prime_local_lock_v1';
+const SK_CFG='ww_cfg_v6';
+const SK_PAY='ww_pay_v4';
+const SK_LAST='ww_last_user';
 
 const GEO_URLS=[
   'https://fastly.jsdelivr.net/gh/nvkelso/natural-earth-vector@master/geojson/ne_110m_admin_0_countries.geojson',
   'https://gcore.jsdelivr.net/gh/nvkelso/natural-earth-vector@master/geojson/ne_110m_admin_0_countries.geojson',
-  'https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@master/geojson/ne_110m_admin_0_countries.geojson',
-  'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_0_countries.geojson'
+  'https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@master/geojson/ne_110m_admin_0_countries.geojson'
 ];
 const EARTH_IMG='https://fastly.jsdelivr.net/npm/three-globe/example/img/earth-blue-marble.jpg';
 const BUMP_IMG='https://fastly.jsdelivr.net/npm/three-globe/example/img/earth-topology.png';
@@ -153,27 +162,27 @@ const SKY_IMG='https://fastly.jsdelivr.net/npm/three-globe/example/img/night-sky
 const TICK_MS=24*60*60*1000;
 const NEIGHBOR_KM=3000;
 
+const ISO_A2_FALLBACK={'Germany':'DE','France':'FR','United States of America':'US','United Kingdom':'GB','Russia':'RU','Russian Federation':'RU','South Korea':'KR','Republic of Korea':'KR','North Korea':'KP','China':'CN','Iran':'IR','Iran (Islamic Republic of)':'IR','Turkey':'TR','Türkiye':'TR','Israel':'IL','Palestine':'PS','Egypt':'EG','Saudi Arabia':'SA','United Arab Emirates':'AE','Iraq':'IQ','Syria':'SY','Japan':'JP','India':'IN','Pakistan':'PK','Afghanistan':'AF','Brazil':'BR','Argentina':'AR','Mexico':'MX','Canada':'CA','Australia':'AU','Italy':'IT','Spain':'ES','Portugal':'PT','Greece':'GR','Netherlands':'NL','Belgium':'BE','Switzerland':'CH','Austria':'AT','Sweden':'SE','Norway':'NO','Poland':'PL','Ukraine':'UA','Nigeria':'NG','Kenya':'KE','Ethiopia':'ET','South Africa':'ZA','Algeria':'DZ','Morocco':'MA','Libya':'LY','Indonesia':'ID','Thailand':'TH','Vietnam':'VN','Philippines':'PH','Myanmar':'MM','Malaysia':'MY','Kazakhstan':'KZ','Uzbekistan':'UZ','Colombia':'CO','Peru':'PE','Chile':'CL','Bolivia':'BO','Venezuela':'VE','Cuba':'CU'};
+
 const weatherData=[
-  {lat:35.69,lng:51.39,type:'sunny',icon:'☀️',city:'تهران'},
-  {lat:51.51,lng:-0.13,type:'rainy',icon:'🌧️',city:'لندن'},
-  {lat:40.71,lng:-74.01,type:'snowy',icon:'❄️',city:'نیویورک'},
-  {lat:35.68,lng:139.69,type:'stormy',icon:'⛈️',city:'توکیو'},
-  {lat:55.75,lng:37.62,type:'snowy',icon:'🌨️',city:'مسکو'},
-  {lat:30.04,lng:31.24,type:'sunny',icon:'☀️',city:'قاهره'},
-  {lat:-33.87,lng:151.21,type:'sunny',icon:'☀️',city:'سیدنی'},
-  {lat:-22.91,lng:-43.17,type:'rainy',icon:'🌧️',city:'ریو'},
-  {lat:25.20,lng:55.27,type:'sunny',icon:'☀️',city:'دبی'},
-  {lat:1.35,lng:103.82,type:'stormy',icon:'⛈️',city:'سنگاپور'},
-  {lat:48.86,lng:2.35,type:'normal',icon:'⛅',city:'پاریس'},
-  {lat:39.90,lng:116.41,type:'normal',icon:'⛅',city:'پکن'},
-  {lat:28.61,lng:77.21,type:'sunny',icon:'☀️',city:'دهلی'},
-  {lat:-34.60,lng:-58.38,type:'normal',icon:'⛅',city:'بوئنوس آیرس'},
-  {lat:6.52,lng:3.38,type:'rainy',icon:'🌧️',city:'لاگوس'},
-  {lat:41.01,lng:28.98,type:'normal',icon:'⛅',city:'استانبول'},
-  {lat:19.08,lng:72.88,type:'rainy',icon:'🌧️',city:'بمبئی'},
-  {lat:-1.29,lng:36.82,type:'sunny',icon:'☀️',city:'نایروبی'},
-  {lat:59.33,lng:18.07,type:'snowy',icon:'❄️',city:'استکهلم'},
-  {lat:37.77,lng:-122.42,type:'normal',icon:'⛅',city:'سانفرانسیسکو'}
+  {lat:35.69,lng:51.39,type:'sunny',city:'تهران'},
+  {lat:51.51,lng:-0.13,type:'rainy',city:'لندن'},
+  {lat:40.71,lng:-74.01,type:'snowy',city:'نیویورک'},
+  {lat:35.68,lng:139.69,type:'stormy',city:'توکیو'},
+  {lat:55.75,lng:37.62,type:'snowy',city:'مسکو'},
+  {lat:30.04,lng:31.24,type:'sunny',city:'قاهره'},
+  {lat:-33.87,lng:151.21,type:'sunny',city:'سیدنی'},
+  {lat:-22.91,lng:-43.17,type:'rainy',city:'ریو'},
+  {lat:25.20,lng:55.27,type:'sunny',city:'دبی'},
+  {lat:1.35,lng:103.82,type:'stormy',city:'سنگاپور'},
+  {lat:48.86,lng:2.35,type:'normal',city:'پاریس'},
+  {lat:39.90,lng:116.41,type:'normal',city:'پکن'},
+  {lat:28.61,lng:77.21,type:'sunny',city:'دهلی'},
+  {lat:6.52,lng:3.38,type:'rainy',city:'لاگوس'},
+  {lat:41.01,lng:28.98,type:'normal',city:'استانبول'},
+  {lat:-1.29,lng:36.82,type:'sunny',city:'نایروبی'},
+  {lat:59.33,lng:18.07,type:'snowy',city:'استکهلم'},
+  {lat:37.77,lng:-122.42,type:'normal',city:'سانفرانسیسکو'}
 ];
 
 const chokepoints=[
@@ -198,7 +207,6 @@ const centroidOf=g=>{let sl=0,st=0,n=0;const pp=p=>p.forEach(r=>r.forEach(pt=>{s
 let faNames=null;try{faNames=new Intl.DisplayNames(['fa'],{type:'region'});}catch(e){}
 const getFaName=(iso2,fallback)=>{if(faNames&&iso2&&iso2.length===2){try{const n=faNames.of(iso2);if(n)return n;}catch(e){}}return fallback||iso2||'?';};
 const toast=m=>{const e=document.getElementById('toast');e.textContent=m;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),2500);};
-const isOwner=()=>cfg.ownerTgId&&String(cfg.ownerTgId)===String(MY_ID);
 const openModal=html=>{document.getElementById('modal').innerHTML=html;document.getElementById('modalBg').classList.add('show');};
 const closeModal=()=>document.getElementById('modalBg').classList.remove('show');
 window.closeModal=closeModal;
@@ -206,120 +214,71 @@ window.closeModal=closeModal;
 function fetchWithTimeout(url,ms=5000){const ctrl=new AbortController();const t=setTimeout(()=>ctrl.abort(),ms);return fetch(url,{signal:ctrl.signal}).then(r=>{clearTimeout(t);if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).catch(e=>{clearTimeout(t);throw e;});}
 function loadScriptWithTimeout(urls,timeout=4000){return new Promise((resolve,reject)=>{let idx=0;function tryNext(){if(idx>=urls.length)return reject(new Error('all failed'));const s=document.createElement('script');s.src=urls[idx++];let done=false;const t=setTimeout(()=>{if(!done){done=true;s.remove();tryNext();}},timeout);s.onload=()=>{if(!done){done=true;clearTimeout(t);resolve(s.src);}};s.onerror=()=>{if(!done){done=true;clearTimeout(t);s.remove();tryNext();}};document.head.appendChild(s);}tryNext();});}
 
-// ============ Storage ============
-const saveGame=()=>{const d=JSON.stringify(state);try{localStorage.setItem(SK,d);}catch(e){}try{if(tg&&tg.CloudStorage)tg.CloudStorage.setItem(SK,d,()=>{});}catch(e){}};
-const loadGame=async()=>{if(tg&&tg.CloudStorage){try{const r=await Promise.race([new Promise(res=>tg.CloudStorage.getItem(SK,(err,val)=>res(err?null:val))),new Promise(res=>setTimeout(()=>res(null),1500))]);if(r){const p=JSON.parse(r);if(p&&p.countries)return p;}}catch(e){}}try{const r=localStorage.getItem(SK);if(!r)return null;const p=JSON.parse(r);return p&&p.countries?p:null;}catch(e){return null;}};
+// ============ Storage per user ============
+const SK_GAME = () => 'ww_game_' + MY_USERNAME;
+const SK_USER = () => 'ww_user_' + MY_USERNAME;
+const saveGame=()=>{const d=JSON.stringify(state);try{localStorage.setItem(SK_GAME(),d);}catch(e){}try{if(tg&&tg.CloudStorage)tg.CloudStorage.setItem(SK_GAME(),d,()=>{});}catch(e){}};
+const loadGame=async()=>{try{if(tg&&tg.CloudStorage){const r=await Promise.race([new Promise(res=>tg.CloudStorage.getItem(SK_GAME(),(err,val)=>res(err?null:val))),new Promise(res=>setTimeout(()=>res(null),1200))]);if(r){const p=JSON.parse(r);if(p&&p.countries)return p;}}}catch(e){}try{const r=localStorage.getItem(SK_GAME());if(!r)return null;const p=JSON.parse(r);return p&&p.countries?p:null;}catch(e){return null;}};
+const saveProfile=()=>{try{localStorage.setItem(SK_USER(),JSON.stringify(myProfile));}catch(e){}};
+const loadProfile=()=>{try{const r=localStorage.getItem(SK_USER());if(r)myProfile={...myProfile,...JSON.parse(r)};}catch(e){}};
 const saveCfg=()=>{try{localStorage.setItem(SK_CFG,JSON.stringify(cfg));}catch(e){}};
 const loadCfg=()=>{try{const r=localStorage.getItem(SK_CFG);if(r)cfg={...cfg,...JSON.parse(r)};}catch(e){}};
-const saveProfile=()=>{try{localStorage.setItem(SK_USER,JSON.stringify(myProfile));}catch(e){}};
-const loadProfile=()=>{try{const r=localStorage.getItem(SK_USER);if(r)myProfile={...myProfile,...JSON.parse(r)};}catch(e){}};
 const savePayments=()=>{try{localStorage.setItem(SK_PAY,JSON.stringify(paymentsCache));}catch(e){}};
 const loadPayments=()=>{try{const r=localStorage.getItem(SK_PAY);if(r)paymentsCache=JSON.parse(r);}catch(e){paymentsCache=[];}};
-const getLocalLocks=()=>{try{return JSON.parse(localStorage.getItem(SK_LOCAL_LOCK)||'{}');}catch(e){return{};}};
-const setLocalLock=iso=>{try{const l=getLocalLocks();l[iso]=MY_ID;localStorage.setItem(SK_LOCAL_LOCK,JSON.stringify(l));}catch(e){}};
 
-
-// ============ Worker API ============
-const fetchTakenCountries = async () => {
-  try {
-    const r = await fetch(`${API_BASE}/countries`, {
-      cache: 'no-store'
-    });
-
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-
-    const data = await r.json();
-
-    if (!data.ok || !Array.isArray(data.countries)) {
-      throw new Error('Invalid server response');
-    }
-
-    serverOnline = true;
-
-    return data.countries
-      .map(c => String(c.iso || '').toUpperCase())
-      .filter(iso => /^[A-Z]{2}$/.test(iso));
-
-  } catch (e) {
-    serverOnline = false;
-    console.error('Fetch countries failed:', e);
-    toast('اتصال به سرور برقرار نیست!');
-    return [];
-  }
+// ============ Auth API ============
+const authRegister=async(username,password)=>{
+  try{
+    const r=await fetch(`${API_BASE}/auth/register`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password,tg_id:MY_TG_ID})});
+    return await r.json();
+  }catch(e){return {ok:false,error:'خطا در اتصال به سرور'};}
+};
+const authLogin=async(username,password)=>{
+  try{
+    const r=await fetch(`${API_BASE}/auth/login`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});
+    return await r.json();
+  }catch(e){return {ok:false,error:'خطا در اتصال به سرور'};}
 };
 
-const claimCountry = async iso2 => {
-  if (!/^[A-Z]{2}$/.test(iso2)) {
-    toast('کد کشور نامعتبر است!');
-    return false;
-  }
-
-  if (!serverOnline) {
-    toast('سرور در دسترس نیست؛ انتخاب کشور امکان‌پذیر نیست.');
-    return false;
-  }
-
-  try {
-    const r = await fetch(`${API_BASE}/claim`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        iso: iso2,
-        owner_id: MY_ID,
-        owner_name: MY_NAME
-      })
-    });
-
-    const data = await r.json();
-
-    if (r.status === 409) {
-      toast('این کشور قبلاً توسط بازیکن دیگری گرفته شده!');
-      return false;
-    }
-
-    if (!r.ok || !data.ok || !data.claimed) {
-      throw new Error(data.error || 'Claim failed');
-    }
-
-    serverOnline = true;
+// ============ Worker API (Countries) ============
+const fetchTakenCountries=async()=>{
+  try{
+    const r=await fetch(`${API_BASE}/countries`,{cache:'no-store'});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const data=await r.json();
+    if(!data.ok||!Array.isArray(data.countries))throw new Error('bad response');
+    serverOnline=true;
+    return data.countries.map(c=>String(c.iso||'').toUpperCase()).filter(iso=>/^[A-Z]{2}$/.test(iso));
+  }catch(e){serverOnline=false;return [];}
+};
+const claimCountry=async iso2=>{
+  if(!/^[A-Z]{2}$/.test(iso2))return false;
+  if(!serverOnline){toast('سرور در دسترس نیست');return false;}
+  try{
+    const r=await fetch(`${API_BASE}/claim`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({iso:iso2,owner_id:MY_ID,owner_name:MY_USERNAME})});
+    const data=await r.json();
+    if(r.status===409){toast('این کشور قبلاً گرفته شده!');return false;}
+    if(!r.ok||!data.ok||!data.claimed)throw new Error(data.error||'claim failed');
     return true;
-
-  } catch (e) {
-    serverOnline = false;
-    console.error('Claim country failed:', e);
-    toast('خطا در اتصال به سرور؛ کشور انتخاب نشد.');
-    return false;
-  }
+  }catch(e){toast('خطا در اتصال به سرور');return false;}
 };
 
-// ============ Weather & Chokepoint Effects ============
-const getWeatherAt=(lat,lng)=>{let closest=null,minDist=Infinity;weatherData.forEach(w=>{const d=haversine(lat,lng,w.lat,w.lng);if(d<minDist){minDist=d;closest=w;}});return(closest&&minDist<1500)?closest:null;};
-const weatherModifier=(lat,lng)=>{const w=getWeatherAt(lat,lng);if(!w)return 1.0;switch(w.type){case'stormy':return 0.70;case'snowy':return 0.85;case'rainy':return 0.90;case'sunny':return 1.10;default:return 1.0;}};
-const chokepointBonus=()=>{let bonus=0;const owned=Object.values(state.countries).filter(c=>c.owner==='player');chokepoints.forEach(cp=>{owned.forEach(c=>{if(haversine(c.lat,c.lng,cp.lat,cp.lng)<700)bonus+=100;});});return bonus;};
-const playerChokepoints=()=>{const mine=[];const owned=Object.values(state.countries).filter(c=>c.owner==='player');chokepoints.forEach(cp=>{for(const c of owned){if(haversine(c.lat,c.lng,cp.lat,cp.lng)<700){mine.push(cp);break;}}});return mine;};
+// ============ Weather/Chokepoint ============
+const getWeatherAt=(lat,lng)=>{let c=null,m=Infinity;weatherData.forEach(w=>{const d=haversine(lat,lng,w.lat,w.lng);if(d<m){m=d;c=w;}});return(c&&m<1500)?c:null;};
+const weatherModifier=(lat,lng)=>{const w=getWeatherAt(lat,lng);if(!w)return 1;switch(w.type){case'stormy':return 0.7;case'snowy':return 0.85;case'rainy':return 0.9;case'sunny':return 1.1;default:return 1;}};
+const chokepointBonus=()=>{let b=0;if(!state)return 0;Object.values(state.countries).filter(c=>c.owner==='player').forEach(c=>{chokepoints.forEach(cp=>{if(haversine(c.lat,c.lng,cp.lat,cp.lng)<700)b+=100;});});return b;};
 
-// ============ Game ============
+// ============ Game Logic ============
 const initGame=pIso=>{
   const cs={};
   geoData.features.forEach(f=>{
-    const p=f.properties;
-    const iso=p.ISO_A3||p.iso_a3||p.ISO_A3_EH;
-    if(!iso||iso==='-99'||cs[iso])return;
+    const p=f.properties||{};
+    const iso=[p.ISO_A3,p.iso_a3,p.ISO_A3_EH,p.iso_a3_eh].map(v=>String(v||'').toUpperCase().trim()).find(v=>/^[A-Z]{3}$/.test(v));
+    if(!iso||cs[iso])return;
     const[lng,lat]=centroidOf(f.geometry);
-    const iso2=p.ISO_A2||p.iso_a2||'';
-    cs[iso]={
-      iso,iso2,
-      nameFa:getFaName(iso2,p.NAME||p.name||iso),
-      flag:flagFromIso2(iso2),
-      lat,lng,
-      owner:iso===pIso?'player':'ai',
-      army:{inf:200+Math.floor(Math.random()*300),tanks:10+Math.floor(Math.random()*20),jets:3+Math.floor(Math.random()*7)},
-      resources:{money:800,food:200,oil:300,steel:100},
-      gdp:p.GDP_MD||1000,
-      pop:p.POP_EST||1e6
-    };
+    const iso2Candidates=[p.ISO_A2,p.iso_a2,p.ISO_A2_EH,p.iso_a2_eh].map(v=>String(v||'').toUpperCase().trim());
+    const iso2=iso2Candidates.find(v=>/^[A-Z]{2}$/.test(v))||ISO_A2_FALLBACK[String(p.NAME||p.name||'').trim()]||'';
+    cs[iso]={iso,iso2,nameFa:getFaName(iso2,p.NAME||p.name||iso),flag:flagFromIso2(iso2),lat,lng,owner:iso===pIso?'player':'ai',army:{inf:200+Math.floor(Math.random()*300),tanks:10+Math.floor(Math.random()*20),jets:3+Math.floor(Math.random()*7)},resources:{money:800,food:200,oil:300,steel:100},gdp:p.GDP_MD||1000,pop:p.POP_EST||1e6};
   });
   state={playerIso:pIso,countries:cs,currentDay:1,lastTick:Date.now(),news:[{day:1,text:`بازی آغاز شد. شما فرمانده ${cs[pIso].nameFa} هستید.`,type:'info'}],view:'world',selected:null,gameOver:false};
   saveGame();
@@ -328,6 +287,7 @@ const initGame=pIso=>{
 };
 
 const tickDay=()=>{
+  if(!state)return;
   state.currentDay++;
   const mult=myProfile.isPremium?2:1;
   Object.values(state.countries).forEach(c=>{
@@ -338,9 +298,7 @@ const tickDay=()=>{
     c.resources.steel+=Math.floor(c.gdp/1000*m)+5;
     if(c.owner==='ai'){
       const b=c.resources.money;
-      c.army.inf+=Math.floor(b/100);
-      c.army.tanks+=Math.floor(b/500);
-      c.army.jets+=Math.floor(b/2000);
+      c.army.inf+=Math.floor(b/100);c.army.tanks+=Math.floor(b/500);c.army.jets+=Math.floor(b/2000);
       c.resources.money=0;
       if(Math.random()<0.08){
         const nb=Object.values(state.countries).filter(x=>x.iso!==c.iso&&x.owner!=='player'&&haversine(c.lat,c.lng,x.lat,x.lng)<NEIGHBOR_KM&&armyPow(x)<armyPow(c)*0.7);
@@ -382,34 +340,30 @@ const playerAttack=tIso=>{
   const dist=haversine(p.lat,p.lng,t.lat,t.lng);
   if(dist>NEIGHBOR_KM)return toast(`فاصله زیاده (${Math.floor(dist)} کیلومتر)`);
   const s={inf:Math.floor(p.army.inf*0.7),tanks:Math.floor(p.army.tanks*0.7),jets:Math.floor(p.army.jets*0.7)};
-  const weatherAtk=weatherModifier(t.lat,t.lng);
-  const ap=(s.inf+s.tanks*5+s.jets*10)*(0.9+Math.random()*0.2)*(myProfile.isPremium?1.15:1)*weatherAtk;
+  const w=weatherModifier(t.lat,t.lng);
+  const ap=(s.inf+s.tanks*5+s.jets*10)*(0.9+Math.random()*0.2)*(myProfile.isPremium?1.15:1)*w;
   const dp=(t.army.inf+t.army.tanks*5+t.army.jets*10)*(0.9+Math.random()*0.2)*1.15;
   p.army.inf-=s.inf;p.army.tanks-=s.tanks;p.army.jets-=s.jets;
-  const weatherTxt=weatherAtk!==1.0?` (آب و هوا: ${Math.round((weatherAtk-1)*100)}% ${weatherAtk>1?'+':''})`:'';
+  const wTxt=w!==1?` (آب و هوا: ${Math.round((w-1)*100)}%)`:'';
   if(ap>dp){
     p.army.inf+=Math.floor(s.inf*0.7);p.army.tanks+=Math.floor(s.tanks*0.7);p.army.jets+=Math.floor(s.jets*0.7);
     t.owner='player';t.army={inf:0,tanks:0,jets:0};
-    state.news.unshift({day:state.currentDay,text:`🏆 شما ${t.nameFa} را فتح کردید!${weatherTxt}`,type:'war'});
+    state.news.unshift({day:state.currentDay,text:`🏆 شما ${t.nameFa} را فتح کردید!${wTxt}`,type:'war'});
     toast('🏆 پیروزی!');
   }else{
     t.army.inf=Math.floor(t.army.inf*0.7);t.army.tanks=Math.floor(t.army.tanks*0.7);t.army.jets=Math.floor(t.army.jets*0.7);
     p.army.inf+=Math.floor(s.inf*0.3);p.army.tanks+=Math.floor(s.tanks*0.3);p.army.jets+=Math.floor(s.jets*0.3);
-    state.news.unshift({day:state.currentDay,text:`❌ حمله به ${t.nameFa} شکست خورد.${weatherTxt}`,type:'war'});
+    state.news.unshift({day:state.currentDay,text:`❌ حمله به ${t.nameFa} شکست خورد.${wTxt}`,type:'war'});
     toast('❌ شکست');
   }
   state.selected=null;saveGame();updateGlobe();renderInfoPanel();
 };
 
 const applyTimePassed=()=>{
+  if(!state)return;
   const now=Date.now(),last=state.lastTick||now;
   const days=Math.floor((now-last)/TICK_MS);
-  if(days>0){
-    const apply=Math.min(days,10);
-    for(let i=0;i<apply;i++)tickDay();
-    state.lastTick=now;saveGame();
-    toast(`📅 ${apply} روز گذشت`);
-  }
+  if(days>0){const apply=Math.min(days,10);for(let i=0;i<apply;i++)tickDay();state.lastTick=now;saveGame();toast(`📅 ${apply} روز گذشت`);}
 };
 
 // ============ Globe ============
@@ -420,14 +374,14 @@ const colorFor=f=>{
   if(iso===state.playerIso)return'#D4AF37';
   if(iso===state.selected)return'#FFE066';
   if(c.owner==='player')return'#B8860B';
-  return'rgba(74,109,156,0.85)';
+  return'rgba(74,109,156,0.7)';
 };
 const labelFor=f=>{
   const iso=f.properties.ISO_A3||f.properties.iso_a3;
   const c=state.countries[iso];
   if(!c)return'';
   const w=getWeatherAt(c.lat,c.lng);
-  const wTxt=w?`<br>${w.icon} ${w.type==='sunny'?'آفتابی':w.type==='rainy'?'بارانی':w.type==='snowy'?'برفی':w.type==='stormy'?'طوفانی':'عادی'}`:'';
+  const wTxt=w?`<br>${w.city} · ${w.type}`:'';
   return `<div style="background:#1A2942;color:#E8EEF5;padding:6px 10px;border-radius:8px;border:1px solid #D4AF37;font-size:12px"><b style="color:#D4AF37">${c.flag} ${c.nameFa}</b><br>قدرت: ${armyPow(c)}${wTxt}</div>`;
 };
 
@@ -441,7 +395,7 @@ const setupGlobe=()=>{
     .globeImageUrl(EARTH_IMG)
     .backgroundImageUrl(SKY_IMG)
     .atmosphereColor('#D4AF37')
-    .atmosphereAltitude(0.22)
+    .atmosphereAltitude(0.25)
     .polygonsData(geoData.features)
     .polygonAltitude(f=>{const iso=f.properties.ISO_A3||f.properties.iso_a3;return iso===state.selected?0.04:0.008;})
     .polygonCapColor(f=>colorFor(f))
@@ -457,68 +411,52 @@ const setupGlobe=()=>{
   if(hasThree){
     try{
       const mat=world.globeMaterial();
-      new THREE.TextureLoader().load(BUMP_IMG,tex=>{mat.bumpMap=tex;mat.bumpScale=8;mat.needsUpdate=true;});
-      new THREE.TextureLoader().load(WATER_IMG,tex=>{mat.specularMap=tex;mat.specular=new THREE.Color('grey');mat.shininess=12;mat.needsUpdate=true;});
+      new THREE.TextureLoader().load(BUMP_IMG,tex=>{mat.bumpMap=tex;mat.bumpScale=10;mat.needsUpdate=true;});
+      new THREE.TextureLoader().load(WATER_IMG,tex=>{mat.specularMap=tex;mat.specular=new THREE.Color('grey');mat.shininess=15;mat.needsUpdate=true;});
     }catch(e){}
     try{
       const r=world.getGlobeRadius?world.getGlobeRadius():100;
-      cloudsMesh=new THREE.Mesh(new THREE.SphereGeometry(r*1.006,64,64),new THREE.MeshPhongMaterial({map:new THREE.TextureLoader().load(CLOUDS_IMG),transparent:true,opacity:0.35,depthWrite:false}));
+      cloudsMesh=new THREE.Mesh(new THREE.SphereGeometry(r*1.008,64,64),new THREE.MeshPhongMaterial({map:new THREE.TextureLoader().load(CLOUDS_IMG),transparent:true,opacity:0.45,depthWrite:false}));
       world.scene().add(cloudsMesh);
-      cloudsInterval=setInterval(()=>{if(cloudsMesh&&cloudsMesh.rotation)cloudsMesh.rotation.y+=0.0004;else{clearInterval(cloudsInterval);cloudsInterval=null;}},50);
+      cloudsInterval=setInterval(()=>{if(cloudsMesh&&cloudsMesh.rotation)cloudsMesh.rotation.y+=0.0003;else{clearInterval(cloudsInterval);cloudsInterval=null;}},50);
     }catch(e){}
   }
-  if(showWeather)applyWeatherLayer();
-  if(showChokepoints)applyChokepointsLayer();
+  refreshGlobeLayers();
   const pc=state.countries[state.playerIso];
-  world.pointOfView({lat:pc.lat,lng:pc.lng,altitude:2.2},800);
+  if(pc)world.pointOfView({lat:pc.lat,lng:pc.lng,altitude:2.2},800);
 };
 
-const applyWeatherLayer=()=>{
+const refreshGlobeLayers=()=>{
   if(!world)return;
-  world.htmlElementsData(weatherData)
+  const data=[];
+  if(showWeather){weatherData.forEach(w=>data.push({...w,_type:'weather'}));}
+  if(showChokepoints){chokepoints.forEach(c=>data.push({...c,_type:'chokepoint'}));}
+  world.htmlElementsData(data)
     .htmlLat('lat').htmlLng('lng')
-    .htmlAltitude(0.02)
+    .htmlAltitude(d=>d._type==='chokepoint'?0.02:0.015)
     .htmlElement(d=>{
-      const el=document.createElement('div');
-      el.className='weather-mark';
-      el.textContent=d.icon;
-      el.style.pointerEvents='none';
-      return el;
+      if(d._type==='chokepoint'){
+        const el=document.createElement('div');
+        el.className='cpdot';
+        return el;
+      }else{
+        if(d.type==='sunny')return document.createElement('div');
+        const el=document.createElement('div');
+        el.className='wcloud';
+        el.textContent={rainy:'🌧️',snowy:'🌨️',stormy:'⛈️',normal:'☁️'}[d.type]||'☁️';
+        return el;
+      }
     });
 };
-const applyChokepointsLayer=()=>{
-  if(!world)return;
-  world.ringsData(chokepoints)
-    .ringLat('lat').ringLng('lng')
-    .ringColor(()=>'#FFD700')
-    .ringMaxRadius(d=>d.radius)
-    .ringPropagationSpeed(2)
-    .ringRepeatPeriod(1200)
-    .ringAltitude(0.012);
-};
+
 const updateGlobe=()=>{
   if(!world)return;
   world.polygonAltitude(f=>{const iso=f.properties.ISO_A3||f.properties.iso_a3;return iso===state.selected?0.04:0.008;})
-    .polygonCapColor(f=>colorFor(f))
-    .polygonLabel(f=>labelFor(f));
+    .polygonCapColor(f=>colorFor(f)).polygonLabel(f=>labelFor(f));
 };
 
-window.toggleWeather=()=>{
-  showWeather=!showWeather;
-  const btn=document.getElementById('btnWeather');
-  if(btn)btn.classList.toggle('active',showWeather);
-  if(showWeather&&world)applyWeatherLayer();
-  else if(world)world.htmlElementsData([]);
-  toast(showWeather?'🌦️ آب و هوا فعال شد':'🌦️ آب و هوا خاموش شد');
-};
-window.toggleChokepoints=()=>{
-  showChokepoints=!showChokepoints;
-  const btn=document.getElementById('btnChokepoints');
-  if(btn)btn.classList.toggle('active',showChokepoints);
-  if(showChokepoints&&world)applyChokepointsLayer();
-  else if(world)world.ringsData([]);
-  toast(showChokepoints?'🚢 تنگه‌های استراتژیک':'🚢 تنگه‌ها خاموش شد');
-};
+window.toggleWeather=()=>{showWeather=!showWeather;const btn=document.getElementById('btnWeather');if(btn)btn.classList.toggle('active',showWeather);refreshGlobeLayers();toast(showWeather?'🌦️ آب و هوا فعال شد':'🌦️ آب و هوا خاموش شد');};
+window.toggleChokepoints=()=>{showChokepoints=!showChokepoints;const btn=document.getElementById('btnChokepoints');if(btn)btn.classList.toggle('active',showChokepoints);refreshGlobeLayers();toast(showChokepoints?'🚢 تنگه‌ها فعال':'🚢 تنگه‌ها خاموش');};
 
 // ============ Info Panel ============
 const renderInfoPanel=()=>{
@@ -530,7 +468,7 @@ const renderInfoPanel=()=>{
   const dist=haversine(p.lat,p.lng,c.lat,c.lng);
   const canAtk=!isMine&&dist<NEIGHBOR_KM;
   const w=getWeatherAt(c.lat,c.lng);
-  const wLabel=w?`${w.icon} ${w.city} · ${w.type==='sunny'?'آفتابی':w.type==='rainy'?'بارانی':w.type==='snowy'?'برفی':w.type==='stormy'?'طوفانی':'عادی'}`:'عادی';
+  const wLabel=w?`${w.city} · ${w.type}`:'عادی';
   let actions='';
   if(isMine)actions=`<div style="color:var(--gold);text-align:center;font-size:12px;font-weight:700;margin-top:8px">✦ این کشور مال شماست</div>`;
   else if(canAtk)actions=`<button class="btn btn-danger btn-full" onclick="playerAttack('${c.iso}')" style="margin-top:8px">⚔️ حمله به ${c.nameFa}</button>`;
@@ -548,169 +486,155 @@ const renderInfoPanel=()=>{
   </div>`;
 };
 
+// ============ Auth Screens ============
+const renderWelcome=()=>{
+  return `<div class="auth-screen">
+    <div class="auth-box" style="text-align:center">
+      <div style="font-size:80px;margin-bottom:16px">🌍</div>
+      <h1 style="color:var(--gold);font-size:26px;font-weight:900;margin-bottom:8px;letter-spacing:1px">WORLD WAR PRIME</h1>
+      <p style="color:var(--muted);font-size:14px;line-height:1.8;margin-bottom:28px">بازی استراتژیک جنگ جهانی<br>کشور خودت رو انتخاب کن، ارتش بساز<br>و جهان رو فتح کن!</p>
+      <button class="btn btn-full" onclick="goRegister()" style="margin-bottom:12px;padding:14px;font-size:15px">🚀 شروع بازی (ساخت حساب)</button>
+      <button class="btn btn-secondary btn-full" onclick="goLogin()" style="padding:14px;font-size:15px">🔑 قبلاً حساب داشتم — ورود</button>
+      <div style="color:var(--muted);font-size:11px;margin-top:20px;line-height:1.7">با ساخت حساب، شرایط استفاده را می‌پذیرید</div>
+    </div>
+  </div>`;
+};
 
+const renderAuthScreen=()=>{
+  const isReg = authScreen === 'register';
+  return `<div class="auth-screen">
+    <div class="auth-box">
+      <div style="text-align:center;margin-bottom:20px">
+        <div style="font-size:60px;margin-bottom:8px">🌍</div>
+        <h1 style="color:var(--gold);font-size:20px;font-weight:900">${isReg?'ساخت حساب جدید':'ورود به حساب'}</h1>
+      </div>
+      <div class="auth-tabs">
+        <div class="auth-tab ${isReg?'active':''}" onclick="goRegister()">ساخت حساب</div>
+        <div class="auth-tab ${!isReg?'active':''}" onclick="goLogin()">ورود</div>
+      </div>
+      <label class="lbl">نام کاربری</label>
+      <input class="inp" id="auth-user" placeholder="فقط حروف انگلیسی، عدد و _" style="direction:ltr;text-align:left" autocomplete="username">
+      <label class="lbl">رمز عبور</label>
+      <input class="inp" id="auth-pass" type="password" placeholder="حداقل ۴ کاراکتر" style="direction:ltr;text-align:left" autocomplete="current-password">
+      <div class="auth-err" id="auth-err"></div>
+      <button class="btn btn-full" onclick="submitAuth()" style="padding:14px;font-size:15px;margin-bottom:10px">${isReg?'✅ ساخت حساب':'🔑 ورود'}</button>
+      <button class="btn btn-secondary btn-full" onclick="goWelcome()" style="padding:12px">بازگشت</button>
+      ${isReg?'<div style="color:var(--muted);font-size:11px;text-align:center;margin-top:14px;line-height:1.6">نام کاربری باید انگلیسی باشد و حداقل ۳ کاراکتر. رمز حداقل ۴ کاراکتر.</div>':''}
+    </div>
+  </div>`;
+};
+
+window.goWelcome=()=>{authScreen='welcome';renderApp();};
+window.goRegister=()=>{authScreen='register';renderApp();};
+window.goLogin=()=>{authScreen='login';renderApp();};
+
+window.submitAuth=async()=>{
+  const u=document.getElementById('auth-user').value.trim().toLowerCase();
+  const p=document.getElementById('auth-pass').value;
+  const errEl=document.getElementById('auth-err');
+  errEl.textContent='';
+  if(!u||!p){errEl.textContent='نام کاربری و رمز عبور را وارد کن';return;}
+  if(authScreen==='register'){
+    if(!/^[a-z0-9_]{3,30}$/.test(u)){errEl.textContent='نام کاربری: ۳ تا ۳۰ کاراکتر، فقط a-z و 0-9 و _';return;}
+    if(p.length<4){errEl.textContent='رمز حداقل ۴ کاراکتر';return;}
+    if(u===OWNER_USER){errEl.textContent='این نام کاربری رزرو شده است';return;}
+    errEl.textContent='در حال ساخت حساب...';
+    const res=await authRegister(u,p);
+    if(!res.ok){errEl.textContent=res.error||'خطا در ساخت حساب';return;}
+    // Auto-login after register
+    currentUser={username:u,isOwner:false};
+    MY_USERNAME=u;MY_ID=u;
+    await afterLogin();
+    return;
+  }
+  // Login
+  if(u===OWNER_USER&&p===OWNER_PASS){
+    currentUser={username:u,isOwner:true};
+    MY_USERNAME=u;MY_ID=u;
+    await afterLogin();
+    return;
+  }
+  errEl.textContent='در حال ورود...';
+  const res=await authLogin(u,p);
+  if(!res.ok){errEl.textContent=res.error||'نام کاربری یا رمز اشتباه است';return;}
+  currentUser={username:u,isOwner:false};
+  MY_USERNAME=u;MY_ID=u;
+  await afterLogin();
+};
+
+const afterLogin=async()=>{
+  loadProfile();
+  loadPayments();
+  if(currentUser.isOwner){
+    state=null;
+    renderApp();
+    return;
+  }
+  // Regular user
+  state=await loadGame();
+  if(state){applyTimePassed();}
+  renderApp();
+};
 
 // ============ Country Select ============
-const renderSelect = async () => {
-  const old = document.getElementById('selScreen');
-  if (old) old.remove();
-
-  const scr = document.createElement('div');
-  scr.className = 'sel-screen';
-  scr.id = 'selScreen';
-
-  scr.innerHTML = `
-    <div class="sel-hdr">
-      <h1>🌍 انتخاب کشور</h1>
-      <p>در حال اتصال به سرور...</p>
-    </div>
-  `;
-
+const renderSelect=async()=>{
+  const old=document.getElementById('selScreen');if(old)old.remove();
+  const scr=document.createElement('div');scr.className='sel-screen';scr.id='selScreen';
+  scr.innerHTML=`<div class="sel-hdr"><h1>🌍 انتخاب کشور</h1><p>در حال اتصال به سرور...</p></div>`;
   document.body.appendChild(scr);
-
-  // دریافت کشورهای تصاحب‌شده از سرور
-  takenCountries = await fetchTakenCountries();
-
-  // اگر سرور در دسترس نباشد، انتخاب کشور متوقف شود
-  if (!serverOnline) {
-    scr.innerHTML = `
-      <div class="sel-hdr">
-        <h1>🌍 انتخاب کشور</h1>
-        <p style="color:var(--warning)">
-          ⚠️ اتصال به سرور برقرار نشد.
-        </p>
-        <p>لطفاً اتصال اینترنت را بررسی و دوباره تلاش کنید.</p>
-        <button onclick="renderSelect()">تلاش مجدد</button>
-      </div>
-    `;
+  takenCountries=await fetchTakenCountries();
+  if(!serverOnline){
+    scr.innerHTML=`<div class="sel-hdr"><h1>🌍 انتخاب کشور</h1><p style="color:var(--warning)">⚠️ اتصال به سرور برقرار نشد</p></div>
+      <div style="padding:20px;text-align:center"><button class="btn" onclick="renderSelect()">🔄 تلاش مجدد</button></div>`;
     return;
   }
-
-  const all = geoData.features.map(f => {
-    const p = f.properties || {};
-
-    // کد سه‌حرفی برای منطق داخلی بازی
-    const iso = [
-      p.ISO_A3,
-      p.iso_a3,
-      p.ISO_A3_EH
-    ].map(v => String(v || '').toUpperCase())
-     .find(v => /^[A-Z]{3}$/.test(v));
-
-    // کد دوحرفی برای ارتباط با سرور
-    const iso2 = [
-      p.ISO_A2,
-      p.iso_a2,
-      p.ISO_A2_EH,
-      p.iso_a2_eh
-    ].map(v => String(v || '').toUpperCase())
-     .find(v => /^[A-Z]{2}$/.test(v));
-
-    if (!iso || !iso2) return null;
-
-    // حذف کشورهایی که قبلاً تصاحب شده‌اند
-    if (takenCountries.includes(iso2)) return null;
-
-    return {
-      iso,
-      iso2,
-      name: getFaName(iso2, p.NAME || p.name || iso),
-      flag: flagFromIso2(iso2),
-      gdp: p.GDP_MD || 1000,
-      pop: p.POP_EST || 1000000
-    };
-  }).filter(Boolean).sort((a, b) => b.gdp - a.gdp);
-
-  scr.innerHTML = `
-    <div class="sel-hdr">
-      <h1>🌍 انتخاب کشور</h1>
-      <p>
-        ${all.length} کشور آزاد ·
-        ${takenCountries.length} کشور تصاحب‌شده
-      </p>
-    </div>
-
-    <div class="sel-search">
-      <input
-        id="selS"
-        placeholder="جستجوی کشور..."
-        oninput="filterSel(this.value)"
-      >
-    </div>
-
-    <div class="sel-list" id="selL">
-      ${all.map(c => `
-        <div
-          class="sel-item"
-          data-n="${c.name}"
-          onclick="pickC('${c.iso}','${c.iso2}')"
-        >
-          <div class="f">${c.flag}</div>
-          <div class="i">
-            <div class="n">${c.name}</div>
-            <div class="m">
-              💰 $${fmt(c.gdp)}M · 👥 ${fmt(c.pop)}
-            </div>
-          </div>
-        </div>
-      `).join('')}
-    </div>
+  const all=geoData.features.map(f=>{
+    const p=f.properties||{};
+    const iso=[p.ISO_A3,p.iso_a3,p.ISO_A3_EH,p.iso_a3_eh].map(v=>String(v||'').toUpperCase().trim()).find(v=>/^[A-Z]{3}$/.test(v));
+    if(!iso)return null;
+    const iso2Candidates=[p.ISO_A2,p.iso_a2,p.ISO_A2_EH,p.iso_a2_eh].map(v=>String(v||'').toUpperCase().trim());
+    const iso2=iso2Candidates.find(v=>/^[A-Z]{2}$/.test(v))||ISO_A2_FALLBACK[String(p.NAME||p.name||'').trim()]||'';
+    if(!iso2)return null;
+    if(takenCountries.includes(iso2))return null;
+    return{iso,iso2,name:getFaName(iso2,p.NAME||p.name||iso),flag:flagFromIso2(iso2),gdp:p.GDP_MD||1000,pop:p.POP_EST||1000000};
+  }).filter(Boolean).sort((a,b)=>b.gdp-a.gdp);
+  scr.innerHTML=`
+    <div class="sel-hdr"><h1>🌍 انتخاب کشور</h1><p>${all.length} کشور آزاد · ${takenCountries.length} گرفته‌شده</p></div>
+    <div class="sel-search"><input id="selS" placeholder="جستجو..." oninput="filterSel(this.value)"></div>
+    <div class="sel-list" id="selL">${all.map(c=>`<div class="sel-item" data-n="${c.name}" onclick="pickC('${c.iso}','${c.iso2}')"><div class="f">${c.flag}</div><div class="i"><div class="n">${c.name}</div><div class="m">💰 $${fmt(c.gdp)}M · 👥 ${fmt(c.pop)}</div></div></div>`).join('')}</div>
   `;
-
-  if (all.length === 0) {
-    document.getElementById('selL').innerHTML =
-      '<p style="text-align:center;padding:20px">کشور آزادی برای انتخاب وجود ندارد.</p>';
-  }
 };
-
-window.filterSel = q => {
-  q = q.trim().toLowerCase();
-
-  document.querySelectorAll('.sel-item').forEach(e => {
-    e.style.display =
-      !q || e.dataset.n.toLowerCase().includes(q)
-        ? ''
-        : 'none';
-  });
-};
-
-window.pickC = async (iso, iso2) => {
-  if (!iso || !/^[A-Z]{2}$/.test(iso2 || '')) {
-    alert('کد کشور معتبر نیست.');
-    return;
-  }
-
-  const ok = await claimCountry(iso2);
-
-  if (!ok) {
-    await renderSelect();
-    return;
-  }
-
+window.filterSel=q=>{q=q.trim().toLowerCase();document.querySelectorAll('.sel-item').forEach(e=>{e.style.display=!q||e.dataset.n.toLowerCase().includes(q)?'':'none';});};
+window.pickC=async(iso,iso2)=>{
+  if(!iso||!/^[A-Z]{2}$/.test(iso2||'')){toast('کد کشور نامعتبر');return;}
+  const ok=await claimCountry(iso2);
+  if(!ok){await renderSelect();return;}
   document.getElementById('selScreen')?.remove();
-
-  // استفاده از کد سه‌حرفی در منطق داخلی بازی
   initGame(iso);
-  renderGame();
+  renderApp();
 };
-
-window.startGame = () => {
-  renderSelect();
-};
+window.startGame=()=>{renderSelect();};
 
 // ============ Render Game ============
-const renderGame=()=>{
+const renderApp=()=>{
   const app=document.getElementById('app');
+  if(!currentUser){
+    if(authScreen==='welcome')app.innerHTML=renderWelcome();
+    else app.innerHTML=renderAuthScreen();
+    return;
+  }
   if(myProfile.isBanned){
     app.innerHTML=`<div class="banned-screen"><div style="font-size:80px;margin-bottom:20px">🚫</div><h1 style="color:var(--red);font-size:22px;font-weight:800;margin-bottom:12px">حساب تعلیق شده</h1><p style="color:var(--muted);font-size:13px;line-height:1.7;max-width:300px">حساب شما توسط مدیریت بازی تعلیق شده است.</p></div>`;
     return;
   }
+  if(currentUser.isOwner){app.innerHTML=renderAdmin();return;}
   if(!state){
     app.innerHTML=`<div style="height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:40px 20px;text-align:center">
       <div style="font-size:80px;margin-bottom:20px">🌍</div>
-      <h1 style="color:var(--gold);font-size:24px;font-weight:900;margin-bottom:8px">WORLD WAR PRIME</h1>
-      <p style="color:var(--muted);font-size:13px;margin-bottom:32px">بازی استراتژیک جهانی</p>
+      <h1 style="color:var(--gold);font-size:24px;font-weight:900;margin-bottom:8px">آماده‌ای ${MY_USERNAME}؟</h1>
+      <p style="color:var(--muted);font-size:13px;margin-bottom:32px">کشورت رو انتخاب کن</p>
       <button class="btn" onclick="startGame()" style="font-size:16px;padding:16px 40px">شروع بازی</button>
+      <button class="btn btn-secondary" onclick="logout()" style="margin-top:12px;padding:10px 24px">خروج</button>
     </div>`;
     return;
   }
@@ -723,45 +647,25 @@ const renderGame=()=>{
   const myCount=Object.values(state.countries).filter(c=>c.owner==='player').length;
   let main='';
   if(state.view==='world'){
-    main=`<div class="globe-wrap">
-      <div id="globe"></div>
-      <div class="globe-loading" id="gl"><div class="spin"></div>در حال بارگذاری نقشه...</div>
-      <div class="globe-controls">
-        <button class="globe-ctrl ${showWeather?'active':''}" id="btnWeather" onclick="toggleWeather()">🌦️</button>
-        <button class="globe-ctrl ${showChokepoints?'active':''}" id="btnChokepoints" onclick="toggleChokepoints()">🚢</button>
-      </div>
-      <div class="ip-wrap" id="infoPanel"></div>
-    </div>`;
-  }
-  else if(state.view==='army')main=`<div class="panel">${renderArmy()}</div>`;
+    main=`<div class="globe-wrap"><div id="globe"></div><div class="globe-loading" id="gl"><div class="spin"></div>در حال بارگذاری نقشه...</div><div class="globe-controls"><button class="globe-ctrl ${showWeather?'active':''}" id="btnWeather" onclick="toggleWeather()">🌦️</button><button class="globe-ctrl ${showChokepoints?'active':''}" id="btnChokepoints" onclick="toggleChokepoints()">🚢</button></div><div class="ip-wrap" id="infoPanel"></div></div>`;
+  }else if(state.view==='army')main=`<div class="panel">${renderArmy()}</div>`;
   else if(state.view==='country')main=`<div class="panel">${renderCountry()}</div>`;
   else if(state.view==='diplomacy')main=`<div class="panel">${renderDiplomacy()}</div>`;
   else if(state.view==='news')main=`<div class="panel">${renderNews()}</div>`;
   else if(state.view==='ranking')main=`<div class="panel">${renderRanking()}</div>`;
   else if(state.view==='settings')main=`<div class="panel">${renderSettings()}</div>`;
   const vipBadge=myProfile.isPremium?'<span class="vip-b">👑 VIP</span>':'';
-  const verBadge=myProfile.isVerified?'<span class="ver-b">✔️</span>':'';
-  const crownBtn=isOwner()?`<button class="crown" onclick="switchV('admin')">👑</button>`:'';
   const announceBar=cfg.announce?`<div class="announce-bar">📢 <span>${cfg.announce}</span></div>`:'';
-  const cpBonus=state.view==='world'?chokepointBonus():0;
-  const cpInfo=cpBonus>0?` · 💰 +${cpBonus}/روز`:'';
   app.innerHTML=`
-    <div class="hdr"><div class="ci"><div class="cn">${p.flag} ${p.nameFa} ${vipBadge} ${verBadge}</div><div class="sub">${myCount} کشور · قدرت ${armyPow(p)}${cpInfo}</div></div>${crownBtn}<div class="day">📅 روز ${state.currentDay}</div></div>
+    <div class="hdr"><div class="ci"><div class="cn">${p.flag} ${p.nameFa} ${vipBadge}</div><div class="sub">${MY_USERNAME} · ${myCount} کشور · قدرت ${armyPow(p)}</div></div><div class="day">📅 روز ${state.currentDay}</div></div>
     ${announceBar}
-    <div class="res-row">
-      <div class="res-item">💰 <b>${fmt(p.resources.money)}</b></div>
-      <div class="res-item">🌾 <b>${fmt(p.resources.food)}</b></div>
-      <div class="res-item">⛽ <b>${fmt(p.resources.oil)}</b></div>
-      <div class="res-item">🔩 <b>${fmt(p.resources.steel)}</b></div>
-    </div>
+    <div class="res-row"><div class="res-item">💰 <b>${fmt(p.resources.money)}</b></div><div class="res-item">🌾 <b>${fmt(p.resources.food)}</b></div><div class="res-item">⛽ <b>${fmt(p.resources.oil)}</b></div><div class="res-item">🔩 <b>${fmt(p.resources.steel)}</b></div></div>
     ${main}${renderNav()}
   `;
   if(state.view==='world'){
     setTimeout(async()=>{
       const gl=document.getElementById('gl');
-      if(!window.Globe){
-        try{await loadScriptWithTimeout(['https://fastly.jsdelivr.net/npm/globe.gl','https://cdn.jsdelivr.net/npm/globe.gl','https://unpkg.com/globe.gl'],5000);}catch(e){}
-      }
+      if(!window.Globe){try{await loadScriptWithTimeout(['https://fastly.jsdelivr.net/npm/globe.gl','https://cdn.jsdelivr.net/npm/globe.gl','https://unpkg.com/globe.gl'],5000);}catch(e){}}
       if(gl)gl.style.display='none';
       if(window.Globe)setupGlobe();else toast('خطا در بارگذاری نقشه');
       renderInfoPanel();
@@ -772,13 +676,12 @@ const renderGame=()=>{
 const renderArmy=()=>{
   const p=state.countries[state.playerIso];
   const mult=myProfile.isPremium?'×۲ ':'';
-  return `<div class="card"><h3>🎖️ ارتش شما ${myProfile.isPremium?'<span class="vip-b">👑 VIP</span>':''}</h3>
+  return `<div class="card"><h3>🎖️ ارتش شما</h3>
     <div class="stat-row"><span>پیاده‌نظام</span><span>${fmt(p.army.inf)}</span></div>
     <div class="stat-row"><span>تانک</span><span>${fmt(p.army.tanks)}</span></div>
     <div class="stat-row"><span>جنگنده</span><span>${fmt(p.army.jets)}</span></div>
     <div class="stat-row" style="font-weight:700;color:var(--gold)"><span>قدرت کل</span><span>${armyPow(p)}</span></div>
-  </div>
-  <div class="card"><h3>🏭 استخدام ${mult}</h3>
+  </div><div class="card"><h3>🏭 استخدام ${mult}</h3>
     <div class="unit-row"><div class="ic">🪖</div><div class="info"><div class="name">پیاده‌نظام (+۵۰)</div><div class="cost">💰 ۵۰۰</div></div><button class="btn btn-sm" onclick="rec('inf')">استخدام</button></div>
     <div class="unit-row"><div class="ic">🚜</div><div class="info"><div class="name">تانک (+۱۰)</div><div class="cost">💰 ۱۰۰۰ · 🔩 ۲۰۰</div></div><button class="btn btn-sm" onclick="rec('tanks')">استخدام</button></div>
     <div class="unit-row"><div class="ic">✈️</div><div class="info"><div class="name">جنگنده (+۵)</div><div class="cost">💰 ۳۰۰۰ · 🔩 ۵۰۰</div></div><button class="btn btn-sm" onclick="rec('jets')">استخدام</button></div>
@@ -791,249 +694,144 @@ window.rec=type=>{
   if(p.resources.steel<c.steel)return toast('فولاد کمه');
   p.resources.money-=c.money;p.resources.steel-=c.steel;
   p.army[type]+=myProfile.isPremium?c.amt*2:c.amt;
-  toast('✅ اضافه شد');saveGame();renderGame();
+  toast('✅ اضافه شد');saveGame();renderApp();
 };
 
 const renderCountry=()=>{
   const p=state.countries[state.playerIso];
-  const mine=playerChokepoints();
-  const cpList=mine.length?`<div class="stat-row"><span>تنگه‌های تحت کنترل</span><span style="color:var(--gold)">${mine.length} · +${mine.length*100}💰/روز</span></div>`:'';
   return `<div class="card"><h3>${p.flag} ${p.nameFa}</h3>
     <div class="stat-row"><span>جمعیت</span><span>${fmt(p.pop)}</span></div>
     <div class="stat-row"><span>GDP</span><span>$${fmt(p.gdp)}M</span></div>
-    <div class="stat-row"><span>ثبات</span><span>70٪</span></div>
-    ${cpList}
-  </div>
-  <div class="card"><h3>⏩ کنترل زمان</h3><button class="btn btn-secondary btn-full" onclick="skipDay()">رد کردن یک روز</button></div>`;
+  </div><div class="card"><h3>⏩ کنترل زمان</h3><button class="btn btn-secondary btn-full" onclick="skipDay()">رد کردن یک روز</button></div>`;
 };
-window.skipDay=()=>{tickDay();saveGame();renderGame();toast('📅 روز بعد');};
+window.skipDay=()=>{tickDay();saveGame();renderApp();toast('📅 روز بعد');};
 
 const renderDiplomacy=()=>{
   const p=state.countries[state.playerIso];
   const nbs=Object.values(state.countries).filter(c=>c.iso!==p.iso&&haversine(p.lat,p.lng,c.lat,c.lng)<NEIGHBOR_KM).sort((a,b)=>haversine(p.lat,p.lng,a.lat,a.lng)-haversine(p.lat,p.lng,b.lat,b.lng));
-  return `<div class="card"><h3>🤝 همسایگان</h3>
-    ${nbs.length===0?'<div style="color:var(--muted);font-size:12px">همسایه‌ای نیست</div>':
-      nbs.slice(0,30).map(n=>{
-        const w=getWeatherAt(n.lat,n.lng);
-        const wIco=w?w.icon:'';
-        return `<div class="unit-row"><div class="ic">${n.flag}</div><div class="info"><div class="name">${n.nameFa} ${wIco}</div><div class="cost">${Math.floor(haversine(p.lat,p.lng,n.lat,n.lng))} کیلومتر · قدرت ${armyPow(n)}</div></div>${n.owner!=='player'?`<button class="btn btn-sm btn-danger" onclick="playerAttack('${n.iso}')">حمله</button>`:'<span style="color:var(--gold);font-size:11px">مال شما</span>'}</div>`;
-      }).join('')}
-  </div>`;
+  return `<div class="card"><h3>🤝 همسایگان</h3>${nbs.length===0?'<div style="color:var(--muted);font-size:12px">همسایه‌ای نیست</div>':nbs.slice(0,30).map(n=>`<div class="unit-row"><div class="ic">${n.flag}</div><div class="info"><div class="name">${n.nameFa}</div><div class="cost">${Math.floor(haversine(p.lat,p.lng,n.lat,n.lng))} کیلومتر · قدرت ${armyPow(n)}</div></div>${n.owner!=='player'?`<button class="btn btn-sm btn-danger" onclick="playerAttack('${n.iso}')">حمله</button>`:'<span style="color:var(--gold);font-size:11px">مال شما</span>'}</div>`).join('')}</div>`;
 };
 
 const renderNews=()=>`<div class="card"><h3>📰 اخبار</h3>${state.news.slice(0,50).map(n=>`<div class="news-item ${n.type}"><div class="d">📅 روز ${n.day}</div><div>${n.text}</div></div>`).join('')}</div>`;
 
 const renderRanking=()=>{
   const arr=Object.values(state.countries).map(c=>({...c,score:armyPow(c)+Math.floor(c.gdp/100)})).sort((a,b)=>b.score-a.score);
-  return `<div class="card"><h3>🏆 رتبه‌بندی جهانی</h3>${arr.slice(0,20).map((c,i)=>`<div class="stat-row"><span>${i+1}. ${c.flag} ${c.nameFa}${c.owner==='player'?' (شما)':''}</span><span style="color:var(--gold)">${c.score}</span></div>`).join('')}</div>`;
+  return `<div class="card"><h3>🏆 رتبه‌بندی</h3>${arr.slice(0,20).map((c,i)=>`<div class="stat-row"><span>${i+1}. ${c.flag} ${c.nameFa}${c.owner==='player'?' (شما)':''}</span><span style="color:var(--gold)">${c.score}</span></div>`).join('')}</div>`;
 };
 
 const renderSettings=()=>`
-  <div class="card"><h3>👤 پروفایل</h3>
-    <div class="stat-row"><span>نام</span><span>${MY_NAME} ${myProfile.isVerified?'✔️':''} ${myProfile.isPremium?'👑':''}</span></div>
-    <div class="stat-row"><span>آیدی</span><span style="direction:ltr;font-size:11px">${MY_ID}</span></div>
+  <div class="card"><h3>👤 حساب</h3>
+    <div class="stat-row"><span>نام کاربری</span><span style="direction:ltr">${MY_USERNAME}</span></div>
     <div class="stat-row"><span>وضعیت</span><span>${myProfile.isPremium?'👑 ویژه':'عادی'}</span></div>
-    ${myProfile.isPremium?`<button class="btn btn-green btn-full" style="margin-top:8px" onclick="openSubscription()">✨ مزایای VIP فعال است</button>`:`<button class="btn btn-full" style="margin-top:8px" onclick="openSubscription()">👑 خرید VIP (${fmt(cfg.price)} تومان)</button>`}
+    ${myProfile.isPremium?`<button class="btn btn-green btn-full" style="margin-top:8px" onclick="openSubscription()">✨ مزایای VIP فعال</button>`:`<button class="btn btn-full" style="margin-top:8px" onclick="openSubscription()">👑 خرید VIP (${fmt(cfg.price)} تومان)</button>`}
   </div>
-  ${!cfg.ownerTgId?`<div class="card" style="border-color:var(--gold)"><h3>👑 ثبت مالک</h3><p style="font-size:12px;color:var(--muted);margin-bottom:10px;line-height:1.7">اگه شما صاحب بازی هستید، این حساب را به عنوان مالک ثبت کنید.</p><button class="btn btn-full" onclick="becomeOwner()">👑 ثبت این حساب به عنوان مالک</button></div>`:''}
-  ${isOwner()?`<div class="card" style="border-color:var(--gold)"><h3>👑 پنل مدیریت</h3><button class="btn btn-full" onclick="switchV('admin')">ورود به پنل مدیریت</button></div>`:''}
-  <div class="card"><h3>🌐 وضعیت اتصال</h3>
-    <div class="stat-row"><span>سرور</span><span style="color:${serverOnline?'var(--green)':'var(--warning)'}">${serverOnline?'✅ متصل':'⚠️ آفلاین'}</span></div>
-    <div class="stat-row"><span>کشورهای گرفته‌شده</span><span>${takenCountries.length}</span></div>
-  </div>
-  <div class="card"><h3>🎮 بازی</h3><button class="btn btn-secondary btn-full" onclick="restart()">🔄 شروع مجدد</button></div>
+  <div class="card"><h3>🎮 بازی</h3><button class="btn btn-secondary btn-full" onclick="logout()">🚪 خروج از حساب</button></div>
 `;
+window.logout=()=>{currentUser=null;state=null;MY_USERNAME='';MY_ID='';authScreen='welcome';renderApp();};
 
 const renderNav=()=>{
   const items=[{id:'world',icon:'🌍',l:'جهان'},{id:'army',icon:'⚔️',l:'ارتش'},{id:'country',icon:'🏛️',l:'کشور'},{id:'diplomacy',icon:'🤝',l:'دیپلماسی'},{id:'news',icon:'📰',l:'اخبار'},{id:'ranking',icon:'🏆',l:'رتبه'},{id:'settings',icon:'⚙️',l:'تنظیمات'}];
   return `<div class="bnav">${items.map(t=>`<button class="nb ${state.view===t.id?'active':''}" onclick="switchV('${t.id}')"><div class="ic">${t.icon}</div><div>${t.l}</div></button>`).join('')}</div>`;
 };
-window.switchV=v=>{state.view=v;saveGame();renderGame();};
+window.switchV=v=>{state.view=v;saveGame();renderApp();};
 window.playerAttack=playerAttack;
 window.closeIP=()=>{state.selected=null;updateGlobe();renderInfoPanel();};
-window.restart=async()=>{
-  try{localStorage.removeItem(SK);}catch(e){}
-  state=null;
-  if(world){try{world._destructor&&world._destructor();}catch(e){}world=null;}
-  if(cloudsInterval){clearInterval(cloudsInterval);cloudsInterval=null;}
-  renderGame();
-};
+window.restart=()=>{try{localStorage.removeItem(SK_GAME());}catch(e){}state=null;if(world){try{world._destructor&&world._destructor();}catch(e){}world=null;}if(cloudsInterval){clearInterval(cloudsInterval);cloudsInterval=null;}renderApp();};
 
-// ============ Subscription ============
 window.openSubscription=()=>{
   const priceFmt=cfg.price.toLocaleString('fa-IR');
-  openModal(`
-    <h3>👑 اشتراک ویژه <button class="close" onclick="closeModal()">✕</button></h3>
+  openModal(`<h3>👑 اشتراک ویژه <button class="close" onclick="closeModal()">✕</button></h3>
     <div style="text-align:center;padding:12px 0"><div style="font-size:48px;margin-bottom:8px">👑</div><div style="font-size:20px;font-weight:800;color:var(--gold)">${priceFmt} تومان</div></div>
-    <div style="background:var(--surface-2);border-radius:10px;padding:10px;margin-bottom:10px">
-      <div style="font-size:13px;font-weight:700;color:var(--gold);margin-bottom:6px">✨ مزایا:</div>
-      <div style="font-size:12px;line-height:1.9">✅ منابع ۲ برابر<br>✅ استخدام ۲ برابر<br>✅ قدرت حمله +۱۵٪<br>✅ نشان VIP<br>✅ پشتیبانی اولویت‌دار</div>
-    </div>
-    <div style="font-size:12px;color:var(--muted);margin-bottom:6px">مبلغ را به کارت زیر واریز کنید:</div>
-    <div class="card-box">
-      <div class="card-num" onclick="navigator.clipboard&&navigator.clipboard.writeText('${cfg.card}');toast('کپی شد')">${cfg.card}</div>
-      <div style="font-size:13px;margin-top:6px">به نام: <b>${cfg.cardOwner}</b></div>
-    </div>
-    <button class="btn btn-green btn-full" onclick="submitPayment()" style="margin-top:12px">✅ واریز کردم</button>
-    <div style="font-size:11px;color:var(--muted);margin-top:8px;text-align:center">حداکثر تا ۱۲ ساعت فعال می‌شود</div>
-  `);
+    <div style="background:var(--surface-2);border-radius:10px;padding:10px;margin-bottom:10px"><div style="font-size:12px;line-height:1.9">✅ منابع ۲ برابر<br>✅ استخدام ۲ برابر<br>✅ قدرت حمله +۱۵٪<br>✅ نشان VIP</div></div>
+    <div class="card-box"><div class="card-num" onclick="navigator.clipboard&&navigator.clipboard.writeText('${cfg.card}');toast('کپی شد')">${cfg.card}</div><div style="font-size:13px;margin-top:6px">به نام: <b>${cfg.cardOwner}</b></div></div>
+    <button class="btn btn-green btn-full" onclick="submitPayment()" style="margin-top:12px">✅ واریز کردم</button>`);
 };
-window.submitPayment=()=>{
-  paymentsCache.push({id:String(Date.now()),tg_id:MY_ID,name:MY_NAME,username:MY_USERNAME,amount:cfg.price,status:'pending',created_at:new Date().toISOString()});
-  savePayments();
-  toast('✅ درخواست ثبت شد');
-  closeModal();
-};
-window.becomeOwner=()=>{
-  cfg.ownerTgId=MY_ID;
-  saveCfg();
-  toast('👑 شما مالک بازی هستید!');
-  renderGame();
-};
+window.submitPayment=()=>{paymentsCache.push({id:String(Date.now()),username:MY_USERNAME,amount:cfg.price,status:'pending',created_at:new Date().toISOString()});savePayments();toast('✅ ثبت شد');closeModal();};
 
-// ============ Admin ============
+// ============ Admin Panel ============
 const renderAdmin=()=>{
-  if(!isOwner()){
-    return `<div class="hdr"><button class="tb-btn" onclick="switchV('settings')">←</button><div class="ci"><div class="cn">⛔ دسترسی محدود</div></div></div><div class="panel"><div class="card"><p style="text-align:center;color:var(--muted);padding:20px">فقط مالک بازی دسترسی دارد</p></div></div>`;
+  if(!currentUser||!currentUser.isOwner){
+    return `<div class="hdr"><button class="tb-btn" onclick="logout()">←</button><div class="ci"><div class="cn">⛔ دسترسی محدود</div></div></div>`;
   }
-  const tabs=[{id:'god',l:'⚡ کنترل'},{id:'users',l:'👥 کاربران'},{id:'payments',l:'💰 اشتراک‌ها'},{id:'config',l:'⚙️ تنظیمات'},{id:'server',l:'🌐 سرور'}];
+  const tabs=[{id:'god',l:'⚡ کنترل'},{id:'payments',l:'💰 اشتراک‌ها'},{id:'config',l:'⚙️ تنظیمات'},{id:'server',l:'🌐 سرور'}];
   let body='';
   if(adminTab==='god')body=renderAdminGod();
-  else if(adminTab==='users')body=renderAdminUsers();
   else if(adminTab==='payments')body=renderAdminPayments();
   else if(adminTab==='config')body=renderAdminConfig();
   else if(adminTab==='server')body=renderAdminServer();
-  return `<div class="hdr"><button class="tb-btn" onclick="switchV('world')">←</button><div class="ci"><div class="cn">👑 پنل مدیریت</div><div class="sub">${MY_NAME} · ${MY_ID}</div></div></div><div class="panel"><div class="admin-tabs">${tabs.map(t=>`<button class="admin-tab ${adminTab===t.id?'active':''}" onclick="setAdminTab('${t.id}')">${t.l}</button>`).join('')}</div>${body}</div>`;
+  return `<div class="hdr"><button class="tb-btn" onclick="logout()">🚪</button><div class="ci"><div class="cn">👑 پنل مدیریت</div><div class="sub">${MY_USERNAME}</div></div></div>
+    <div class="panel"><div class="admin-tabs">${tabs.map(t=>`<button class="admin-tab ${adminTab===t.id?'active':''}" onclick="setAdminTab('${t.id}')">${t.l}</button>`).join('')}</div>${body}</div>`;
 };
-window.setAdminTab=t=>{adminTab=t;if(t==='users'||t==='payments')loadAdminData();renderGame();};
+window.setAdminTab=t=>{adminTab=t;renderApp();};
 
-const renderAdminGod=()=>{
-  const p=state.countries[state.playerIso];
-  return `<div class="card"><h3>📊 آمار</h3>
-    <div class="stat-row"><span>کشور</span><span>${p.flag} ${p.nameFa}</span></div>
-    <div class="stat-row"><span>قدرت</span><span style="color:var(--gold)">${armyPow(p)}</span></div>
-    <div class="stat-row"><span>کشورها</span><span>${Object.values(state.countries).filter(c=>c.owner==='player').length}</span></div>
-    <div class="stat-row"><span>روز</span><span>${state.currentDay}</span></div>
+const renderAdminGod=()=>`
+  <div class="card"><h3>👑 خوش آمدید مالک</h3>
+    <p style="font-size:12px;color:var(--muted);line-height:1.7">شما به عنوان مالک بازی وارد شده‌اید. از این پنل می‌توانید بازی را مدیریت کنید.</p>
   </div>
-  <div class="card"><h3>💰 منابع</h3>
-    <button class="btn btn-full" onclick="adminAddMoney()" style="margin-bottom:6px">+۱۰۰,۰۰۰ پول</button>
-    <button class="btn btn-full" onclick="adminAddRes()" style="margin-bottom:6px">+۱۰,۰۰۰ همه</button>
-    <button class="btn btn-full" onclick="adminZeroRes()">صفر کردن</button>
+  <div class="card"><h3>🌐 آمار کلی</h3>
+    <div class="stat-row"><span>بازیکن فعال</span><span>${takenCountries.length}</span></div>
+    <div class="stat-row"><span>سرور</span><span style="color:${serverOnline?'var(--green)':'var(--warning)'}">${serverOnline?'✅ متصل':'⚠️ آفلاین'}</span></div>
   </div>
-  <div class="card"><h3>⚔️ ارتش</h3>
-    <button class="btn btn-full" onclick="adminAddArmy()" style="margin-bottom:6px">+۱۰,۰۰۰ پیاده +۱,۰۰۰ تانک +۵۰۰ جت</button>
-    <button class="btn btn-danger btn-full" onclick="adminZeroArmy()">صفر کردن ارتش</button>
-  </div>
-  <div class="card"><h3>🌍 نقشه</h3>
-    <button class="btn btn-green btn-full" onclick="adminConquerAll()" style="margin-bottom:6px">🏆 فتح کل جهان</button>
-    <button class="btn btn-secondary btn-full" onclick="adminResetMap()">🔄 ریست نقشه</button>
-  </div>
-  <div class="card"><h3>📅 زمان</h3>
-    <button class="btn btn-secondary btn-full" onclick="adminSkipDay()">رد کردن ۱ روز</button>
-    <button class="btn btn-secondary btn-full" onclick="adminSkip10()" style="margin-top:6px">رد کردن ۱۰ روز</button>
+  <div class="card"><h3>🎮 شروع بازی</h3>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:8px">به عنوان مالک، می‌توانید یک کشور هم انتخاب کنید.</p>
+    <button class="btn btn-green btn-full" onclick="ownerPlay()">🎮 بازی به عنوان کشور</button>
   </div>`;
-};
-window.adminAddMoney=()=>{state.countries[state.playerIso].resources.money+=100000;saveGame();renderGame();toast('+۱۰۰,۰۰۰');};
-window.adminAddRes=()=>{const r=state.countries[state.playerIso].resources;for(const k in r)r[k]+=10000;saveGame();renderGame();toast('+۱۰,۰۰۰');};
-window.adminZeroRes=()=>{const r=state.countries[state.playerIso].resources;for(const k in r)r[k]=0;saveGame();renderGame();toast('صفر');};
-window.adminAddArmy=()=>{const a=state.countries[state.playerIso].army;a.inf+=10000;a.tanks+=1000;a.jets+=500;saveGame();renderGame();toast('+ارتش');};
-window.adminZeroArmy=()=>{const a=state.countries[state.playerIso].army;a.inf=0;a.tanks=0;a.jets=0;saveGame();renderGame();toast('صفر');};
-window.adminConquerAll=()=>{Object.values(state.countries).forEach(c=>{c.owner='player';c.army={inf:0,tanks:0,jets:0};});saveGame();renderGame();toast('🏆 فتح شد');};
-window.adminResetMap=()=>{const orig=state.playerIso;initGame(orig);renderGame();toast('ریست شد');};
-window.adminSkipDay=()=>{tickDay();saveGame();renderGame();toast('📅 روز بعد');};
-window.adminSkip10=()=>{for(let i=0;i<10;i++)tickDay();saveGame();renderGame();toast('📅 ۱۰ روز');};
 
-const loadAdminData=async()=>{
-  usersCache=[{tg_id:MY_ID,name:MY_NAME,username:MY_USERNAME,is_premium:myProfile.isPremium,is_verified:myProfile.isVerified,is_banned:myProfile.isBanned,country:myProfile.country||'',last_seen:new Date().toISOString()}];
-  renderGame();
+window.ownerPlay=()=>{
+  // Owner play - create state but with a country
+  if(!geoData){toast('نقشه هنوز لود نشده');return;}
+  // Use 'IR' as default owner country
+  initGame('IRN');
+  renderApp();
 };
-
-const renderAdminUsers=()=>{
-  if(!usersCache.length)return `<div class="card"><p style="text-align:center;color:var(--muted);padding:20px">کاربری نیست</p></div>`;
-  return `<div class="card"><h3>👥 کاربران (${usersCache.length})</h3>${usersCache.map(u=>{
-    const badges=[];
-    if(u.is_premium)badges.push('<span class="badge-vip">👑</span>');
-    if(u.is_verified)badges.push('<span class="badge-active">✔️</span>');
-    if(u.is_banned)badges.push('<span class="badge-banned">🚫</span>');
-    return `<div class="user-item"><div class="u-head"><div class="u-name">${u.name||'?'} ${badges.join(' ')}</div></div><div class="u-id">${u.tg_id}${u.username?' · @'+u.username:''}${u.country?' · '+u.country:''}</div><div class="u-actions"><button class="btn btn-sm ${u.is_premium?'btn-danger':'btn-green'}" onclick="adminTogglePremium('${u.tg_id}')">${u.is_premium?'حذف VIP':'VIP'}</button><button class="btn btn-sm ${u.is_verified?'btn-danger':'btn-green'}" onclick="adminToggleVerified('${u.tg_id}')">${u.is_verified?'حذف تیک':'تیک'}</button><button class="btn btn-sm ${u.is_banned?'btn-green':'btn-danger'}" onclick="adminToggleBan('${u.tg_id}')">${u.is_banned?'رفع تعلیق':'تعلیق'}</button></div></div>`;
-  }).join('')}</div>`;
-};
-window.toggleMyVerify=()=>{myProfile.isVerified=!myProfile.isVerified;saveProfile();renderGame();toast(myProfile.isVerified?'✔️':'حذف');};
-window.toggleMyPremium=()=>{myProfile.isPremium=!myProfile.isPremium;saveProfile();renderGame();toast(myProfile.isPremium?'👑 VIP':'غیرفعال');};
-window.adminTogglePremium=id=>{const u=usersCache.find(x=>String(x.tg_id)===String(id));if(!u)return;u.is_premium=!u.is_premium;if(String(id)===MY_ID){myProfile.isPremium=u.is_premium;saveProfile();}renderGame();toast(u.is_premium?'👑':'حذف');};
-window.adminToggleVerified=id=>{const u=usersCache.find(x=>String(x.tg_id)===String(id));if(!u)return;u.is_verified=!u.is_verified;if(String(id)===MY_ID){myProfile.isVerified=u.is_verified;saveProfile();}renderGame();toast(u.is_verified?'✔️':'حذف');};
-window.adminToggleBan=id=>{const u=usersCache.find(x=>String(x.tg_id)===String(id));if(!u)return;u.is_banned=!u.is_banned;if(String(id)===MY_ID){myProfile.isBanned=u.is_banned;saveProfile();}renderGame();toast(u.is_banned?'🚫':'✅');};
 
 const renderAdminPayments=()=>{
   if(!paymentsCache.length)return `<div class="card"><p style="text-align:center;color:var(--muted);padding:20px">درخواستی نیست</p></div>`;
-  return `<div class="card"><h3>💰 درخواست‌ها (${paymentsCache.length})</h3>${paymentsCache.map((p,i)=>`<div class="user-item"><div class="u-head"><div class="u-name">${p.name||'?'}</div><span class="badge-pending">در انتظار</span></div><div class="u-id">${p.tg_id}${p.username?' · @'+p.username:''}</div><div style="font-size:12px;margin-top:6px">مبلغ: <b style="color:var(--gold)">${fmt(p.amount)} تومان</b></div><div class="u-actions"><button class="btn btn-sm btn-green" onclick="adminApproveLocal(${i})">✅ تأیید</button><button class="btn btn-sm btn-danger" onclick="adminRejectLocal(${i})">❌ رد</button></div></div>`).join('')}</div>`;
+  return `<div class="card"><h3>💰 درخواست‌ها (${paymentsCache.length})</h3>${paymentsCache.map((p,i)=>`<div class="user-item"><div class="u-head"><div class="u-name">${p.username||'?'}</div><span class="badge-pending">در انتظار</span></div><div style="font-size:12px;margin-top:6px">مبلغ: <b style="color:var(--gold)">${fmt(p.amount)} تومان</b></div><div class="u-actions"><button class="btn btn-sm btn-green" onclick="approvePayment(${i})">✅ تأیید</button><button class="btn btn-sm btn-danger" onclick="rejectPayment(${i})">❌ رد</button></div></div>`).join('')}</div>`;
 };
-window.adminApproveLocal=i=>{const p=paymentsCache[i];if(!p)return;paymentsCache.splice(i,1);if(p.tg_id===MY_ID){myProfile.isPremium=true;saveProfile();}savePayments();renderGame();toast('👑');};
-window.adminRejectLocal=i=>{paymentsCache.splice(i,1);savePayments();renderGame();toast('رد');};
+window.approvePayment=i=>{paymentsCache.splice(i,1);savePayments();renderApp();toast('👑 فعال شد');};
+window.rejectPayment=i=>{paymentsCache.splice(i,1);savePayments();renderApp();toast('رد شد');};
 
 const renderAdminConfig=()=>`<div class="card"><h3>💰 فروشگاه</h3>
   <label class="lbl">قیمت (تومان)</label><input class="inp" id="cf-price" type="number" value="${cfg.price}">
   <label class="lbl">شماره کارت</label><input class="inp" id="cf-card" value="${cfg.card}" style="direction:ltr">
   <label class="lbl">نام صاحب کارت</label><input class="inp" id="cf-owner" value="${cfg.cardOwner}">
-</div>
-<div class="card"><h3>📢 اعلان سراسری</h3><label class="lbl">پیام بالای صفحه</label><textarea class="inp" id="cf-ann" rows="3">${cfg.announce}</textarea></div>
+</div><div class="card"><h3>📢 اعلان سراسری</h3><textarea class="inp" id="cf-ann" rows="3">${cfg.announce}</textarea></div>
 <button class="btn btn-green btn-full" onclick="saveAdminConfig()">💾 ذخیره</button>`;
 window.saveAdminConfig=()=>{
   cfg.price=parseInt(document.getElementById('cf-price').value)||199000;
   cfg.card=document.getElementById('cf-card').value.trim();
   cfg.cardOwner=document.getElementById('cf-owner').value.trim();
   cfg.announce=document.getElementById('cf-ann').value.trim();
-  saveCfg();
-  renderGame();toast('✅ ذخیره شد');
+  saveCfg();renderApp();toast('✅ ذخیره شد');
 };
 
-const renderAdminServer=()=>`<div class="card"><h3>🌐 آدرس سرور (Worker)</h3>
-  <p style="font-size:12px;color:var(--muted);line-height:1.7;margin-bottom:10px">آدرس Worker برای قفل کردن کشورها.</p>
+const renderAdminServer=()=>`<div class="card"><h3>🌐 سرور</h3>
   <div style="direction:ltr;background:var(--surface-2);padding:10px;border-radius:8px;font-family:monospace;font-size:11px;margin-bottom:10px;word-break:break-all">${API_BASE}</div>
   <button class="btn btn-green btn-full" onclick="testServer()">🔌 تست اتصال</button>
 </div>`;
 window.testServer=async()=>{
-  try{
-    const r=await fetch(`${API_BASE}/countries`,{cache:'no-store'});
-    if(!r.ok)throw new Error('HTTP '+r.status);
-    serverOnline=true;
-    toast('✅ اتصال موفق');
-  }catch(e){
-    serverOnline=false;
-    toast('❌ خطا در اتصال');
-  }
-  renderGame();
+  const c=await fetchTakenCountries();
+  toast(serverOnline?'✅ اتصال موفق ('+c.length+' کشور)':'❌ خطا');
+  renderApp();
 };
 
 // ============ Boot ============
 (async()=>{
   const app=document.getElementById('app');
   app.innerHTML=`<div style="height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0A1628;color:#D4AF37;padding:20px;text-align:center"><div style="font-size:64px;margin-bottom:16px">🌍</div><div style="font-size:20px;font-weight:900;letter-spacing:2px">WORLD WAR PRIME</div><div style="font-size:12px;color:#8A9BB0;margin-top:8px">در حال بارگذاری...</div><div class="spin" style="margin-top:20px"></div></div>`;
-  loadCfg();
-  loadProfile();
-  loadPayments();
+  loadCfg();loadPayments();
   try{await loadScriptWithTimeout(['https://telegram.org/js/telegram-web-app.js'],2500);}catch(e){}
   tg=window.Telegram&&window.Telegram.WebApp?window.Telegram.WebApp:null;
   if(tg){try{tg.ready();tg.expand();}catch(e){}}
   const tgUser=(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user)?tg.initDataUnsafe.user:{};
-  MY_ID=tgUser.id?String(tgUser.id):'local';
-  MY_USERNAME=tgUser.username||'';
-  MY_NAME=[tgUser.first_name,tgUser.last_name].filter(Boolean).join(' ')||'فرمانده';
-  loadProfile();
-  myProfile={...myProfile,id:MY_ID,name:MY_NAME,username:MY_USERNAME};
-  saveProfile();
-  for(const u of GEO_URLS){
-    try{geoData=await fetchWithTimeout(u,5000);break;}catch(e){}
-  }
-  if(!geoData){
-    app.innerHTML=`<div style="padding:20px;color:#DC2626;text-align:center;font-family:Tahoma">خطا در بارگذاری نقشه<br><br>لطفاً VPN روشن کنید و صفحه را رفرش کنید</div>`;
-    return;
-  }
-  try{await Promise.race([fetchTakenCountries(),new Promise(r=>setTimeout(r,1500))]);}catch(e){}
-  if(myProfile.isBanned){renderGame();return;}
-  const saved=await loadGame();
-  if(saved){state=saved;if(!state.view)state.view='world';applyTimePassed();renderGame();}
-  else renderGame();
+  MY_TG_ID=tgUser.id?String(tgUser.id):'';
+  for(const u of GEO_URLS){try{geoData=await fetchWithTimeout(u,5000);break;}catch(e){}}
+  if(!geoData){app.innerHTML=`<div style="padding:20px;color:#DC2626;text-align:center;font-family:Tahoma">خطا در بارگذاری نقشه<br><br>لطفاً VPN روشن کنید و صفحه را رفرش کنید</div>`;return;}
+  // Always show welcome/login
+  authScreen='welcome';
+  currentUser=null;
+  renderApp();
 })();
 </script>
 </body>

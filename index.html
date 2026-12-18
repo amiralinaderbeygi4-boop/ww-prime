@@ -510,35 +510,95 @@ const renderInfoPanel=()=>{
   </div>`;
 };
 
+
 // ============ Country Select ============
-const renderSelect=async()=>{
-  const old=document.getElementById('selScreen');if(old)old.remove();
-  const scr=document.createElement('div');scr.className='sel-screen';scr.id='selScreen';
-  scr.innerHTML=`<div class="sel-hdr"><h1>🌍 انتخاب کشور</h1><p>در حال بارگذاری...</p></div>`;
+const renderSelect = async () => {
+  const old = document.getElementById('selScreen');
+  if (old) old.remove();
+
+  const scr = document.createElement('div');
+  scr.className = 'sel-screen';
+  scr.id = 'selScreen';
+  scr.innerHTML = `<div class="sel-hdr"><h1>🌍 انتخاب کشور</h1><p>در حال بارگذاری...</p></div>`;
   document.body.appendChild(scr);
-  takenCountries=await fetchTakenCountries();
-  const all=geoData.features.map(f=>{
-    const p=f.properties,iso=p.ISO_A3||p.iso_a3;
-    if(!iso||iso==='-99'||takenCountries.includes(iso))return null;
-    const iso2=p.ISO_A2||p.iso_a2||'';
-    return{iso,name:getFaName(iso2,p.NAME||p.name||iso),flag:flagFromIso2(iso2),gdp:p.GDP_MD||1000,pop:p.POP_EST||1e6};
-  }).filter(Boolean).sort((a,b)=>b.gdp-a.gdp);
-  const warn=serverOnline?'':'<div style="color:var(--warning);font-size:11px;margin-top:4px">⚠️ سرور در دسترس نیست (حالت آفلاین)</div>';
-  scr.innerHTML=`
-    <div class="sel-hdr"><h1>🌍 انتخاب کشور</h1><p>${all.length} کشور آزاد · ${takenCountries.length} گرفته‌شده</p>${warn}</div>
-    <div class="sel-search"><input id="selS" placeholder="جستجو..." oninput="filterSel(this.value)"></div>
-    <div class="sel-list" id="selL">${all.map(c=>`<div class="sel-item" data-n="${c.name}" onclick="pickC('${c.iso}')"><div class="f">${c.flag}</div><div class="i"><div class="n">${c.name}</div><div class="m">💰 $${fmt(c.gdp)}M · 👥 ${fmt(c.pop)}</div></div></div>`).join('')}</div>
+
+  takenCountries = await fetchTakenCountries();
+
+  const all = geoData.features.map(f => {
+    const p = f.properties;
+
+    const iso = p.ISO_A3 || p.iso_a3 || p.ISO_A3_EH;
+    const iso2 = (p.ISO_A2 || p.iso_a2 || p.ISO_A2_EH || '').toUpperCase();
+
+    if (!iso || iso === '-99') return null;
+    if (!/^[A-Z]{2}$/.test(iso2)) return null;
+    if (takenCountries.includes(iso2)) return null;
+
+    return {
+      iso,
+      iso2,
+      name: getFaName(iso2, p.NAME || p.name || iso),
+      flag: flagFromIso2(iso2),
+      gdp: p.GDP_MD || 1000,
+      pop: p.POP_EST || 1e6
+    };
+  }).filter(Boolean).sort((a, b) => b.gdp - a.gdp);
+
+  const warn = serverOnline
+    ? ''
+    : '<div style="color:var(--warning);font-size:11px;margin-top:4px">⚠️ اتصال به سرور برقرار نیست؛ انتخاب کشور امکان‌پذیر نیست.</div>';
+
+  scr.innerHTML = `
+    <div class="sel-hdr">
+      <h1>🌍 انتخاب کشور</h1>
+      <p>${all.length} کشور آزاد · ${takenCountries.length} گرفته‌شده</p>
+      ${warn}
+    </div>
+    <div class="sel-search">
+      <input id="selS" placeholder="جستجو..." oninput="filterSel(this.value)">
+    </div>
+    <div class="sel-list" id="selL">
+      ${all.map(c => `
+        <div class="sel-item" data-n="${c.name}" onclick="pickC('${c.iso}','${c.iso2}')">
+          <div class="f">${c.flag}</div>
+          <div class="i">
+            <div class="n">${c.name}</div>
+            <div class="m">💰 $${fmt(c.gdp)}M · 👥 ${fmt(c.pop)}</div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
   `;
 };
-window.filterSel=q=>{q=q.trim().toLowerCase();document.querySelectorAll('.sel-item').forEach(e=>{e.style.display=!q||e.dataset.n.toLowerCase().includes(q)?'':'none';});};
-window.pickC=async iso=>{
-  const ok=await claimCountry(iso);
-  if(!ok){renderSelect();return;}
+
+window.filterSel = q => {
+  q = q.trim().toLowerCase();
+  document.querySelectorAll('.sel-item').forEach(e => {
+    e.style.display = !q || e.dataset.n.toLowerCase().includes(q) ? '' : 'none';
+  });
+};
+
+window.pickC = async (iso, iso2) => {
+  if (!iso || !iso2 || !/^[A-Z]{2}$/.test(iso2)) {
+    alert('کد کشور معتبر نیست.');
+    return;
+  }
+
+  const ok = await claimCountry(iso2);
+
+  if (!ok) {
+    await renderSelect();
+    return;
+  }
+
   document.getElementById('selScreen')?.remove();
   initGame(iso);
   renderGame();
 };
-window.startGame=()=>{renderSelect();};
+
+window.startGame = () => {
+  renderSelect();
+};
 
 // ============ Render Game ============
 const renderGame=()=>{
